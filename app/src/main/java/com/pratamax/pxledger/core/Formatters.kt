@@ -1,0 +1,112 @@
+package com.pratamax.pxledger.core
+
+import com.pratamax.pxledger.data.DebtDto
+import java.net.URLEncoder
+import java.text.NumberFormat
+import java.time.LocalDate
+import java.time.temporal.ChronoUnit
+import java.util.Locale
+
+enum class DueTone {
+    PAID,
+    OVERDUE,
+    SOON,
+    NORMAL,
+    NONE
+}
+
+data class DueBadge(
+    val label: String,
+    val tone: DueTone
+)
+
+object Formatters {
+
+    private val idLocale = Locale("id", "ID")
+    private val monthNamesId = arrayOf(
+        "Jan", "Feb", "Mar", "Apr", "Mei", "Jun",
+        "Jul", "Agu", "Sep", "Okt", "Nov", "Des"
+    )
+
+    fun formatRp(amount: Long): String {
+        val nf = NumberFormat.getIntegerInstance(idLocale)
+        return "Rp ${nf.format(amount)}"
+    }
+
+    fun formatDateId(isoDate: String?): String {
+        if (isoDate.isNullOrBlank()) return "—"
+        val clean = isoDate.take(10)
+        val parts = clean.split("-")
+        if (parts.size != 3) return clean
+        val year = parts[0]
+        val monthIdx = parts[1].toIntOrNull()?.minus(1) ?: return clean
+        val day = parts[2].toIntOrNull() ?: return clean
+        val month = monthNamesId.getOrNull(monthIdx) ?: return clean
+        return "$day $month $year"
+    }
+
+    fun todayIso(): String = LocalDate.now().toString()
+
+    fun dueDiffDays(dueDate: String?, today: LocalDate = LocalDate.now()): Long? {
+        if (dueDate.isNullOrBlank()) return null
+        return runCatching {
+            val target = LocalDate.parse(dueDate.take(10))
+            ChronoUnit.DAYS.between(today, target)
+        }.getOrNull()
+    }
+
+    fun dueBadge(debt: DebtDto, dueSoonDays: Int, today: LocalDate = LocalDate.now()): DueBadge {
+        if (debt.status == "paid") {
+            return DueBadge("Lunas", DueTone.PAID)
+        }
+        val diff = dueDiffDays(debt.dueDate, today) ?: return DueBadge("Tanpa tempo", DueTone.NONE)
+        return when {
+            diff < 0 -> DueBadge("Telat ${-diff} hr", DueTone.OVERDUE)
+            diff == 0L -> DueBadge("Hari ini", DueTone.OVERDUE)
+            diff <= dueSoonDays -> DueBadge("$diff hr lagi", DueTone.SOON)
+            else -> DueBadge(formatDateId(debt.dueDate), DueTone.NORMAL)
+        }
+    }
+
+    fun initials(name: String): String {
+        val parts = name.trim().split(Regex("\\s+")).filter { it.isNotEmpty() }
+        return when {
+            parts.isEmpty() -> "?"
+            parts.size == 1 -> parts[0].take(2).uppercase()
+            else -> "${parts[0].first()}${parts[1].first()}".uppercase()
+        }
+    }
+
+    fun normalizeIdPhone(raw: String): String {
+        val digits = raw.filter { it.isDigit() }
+        if (digits.isEmpty()) return ""
+        return when {
+            digits.startsWith("0") -> "62${digits.drop(1)}"
+            digits.startsWith("62") -> digits
+            digits.startsWith("8") -> "62$digits"
+            else -> digits
+        }
+    }
+
+    fun buildWaReminderUrl(debt: DebtDto): String? {
+        val phone = normalizeIdPhone(debt.customerPhone)
+        if (phone.isEmpty()) return null
+        val dueLine = if (!debt.dueDate.isNullOrBlank()) {
+            "\nJatuh tempo: ${formatDateId(debt.dueDate)}"
+        } else ""
+        val message = buildString {
+            append("Halo ${debt.customerName}, izin mengingatkan catatan hutang (${debt.number}).\n")
+            append("Sisa tagihan: ${formatRp(debt.remainingTotal)}")
+            append(dueLine)
+            append("\nTerima kasih.")
+        }
+        val encoded = URLEncoder.encode(message, "UTF-8")
+        return "https://wa.me/$phone?text=$encoded"
+    }
+
+    fun parsePositiveAmount(raw: String): Long? {
+        val digits = raw.filter { it.isDigit() }
+        if (digits.isEmpty()) return null
+        return digits.toLongOrNull()?.takeIf { it > 0L }
+    }
+}

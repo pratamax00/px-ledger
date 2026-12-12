@@ -1,0 +1,10 @@
+# Changelog — PX-Ledger
+
+Semua perubahan penting pada proyek ini dicatat di berkas ini.
+
+## [v0.1.0] — 2026-12-12
+
+- **Inisialisasi Proyek PX-Ledger:** Fondasi aplikasi Android Kotlin + Jetpack Compose + Material 3 (`com.pratamax.pxledger`, `arm64-v8a`, R8 minify + shrink).
+- **Integrasi GoBack v2 Full Online:** Klien REST API terhubung ke `https://goback.eu.cc` dengan autentikasi `Authorization: Bearer <token>` untuk login, dashboard, CRUD hutang, CRUD cicilan, pelanggan, pengaturan `due_soon_days`, dan ekspor CSV.
+- **Identitas Visual PX Suite:** Logo 1:1 `PX LEDGER`, 4 tema live (`AMOLED`, `DARK`, `LIGHT`, `SYSTEM`), 3 bahasa live (`id`, `en`, `zh`), 120Hz/144Hz senyap, `PxIcons` inline, dan In-App GitHub Updater.
+- **Dokumentasi & CI/CD:** Struktur `docs/` sesuai `px-standards` dan workflow tunggal `.github/workflows/build.yml`.

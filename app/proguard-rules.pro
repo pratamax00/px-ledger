@@ -1,0 +1,3 @@
+-keepattributes Signature,InnerClasses,EnclosingMethod
+-keep class com.pratamax.pxledger.data.** { *; }
+-keep class com.pratamax.pxledger.core.updater.ReleaseInfo { *; }
