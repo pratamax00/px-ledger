@@ -71,6 +71,7 @@ import com.pratamax.pxledger.data.ProofStore
 import com.pratamax.pxledger.ui.components.CustomerEditSheet
 import com.pratamax.pxledger.ui.components.DebtDetailSheet
 import com.pratamax.pxledger.ui.components.DebtFormSheet
+import com.pratamax.pxledger.ui.components.ExtendDueSheet
 import com.pratamax.pxledger.ui.components.FloatingUpdateBanner
 import com.pratamax.pxledger.ui.components.PaySheet
 import com.pratamax.pxledger.ui.components.PxCompactLogo
@@ -114,6 +115,7 @@ fun PxLedgerApp(
     var showCreateDebt by remember { mutableStateOf(false) }
     var editingDebt by remember { mutableStateOf<DebtDto?>(null) }
     var payingDebt by remember { mutableStateOf<DebtDto?>(null) }
+    var extendingDebt by remember { mutableStateOf<DebtDto?>(null) }
     var editingCustomer by remember { mutableStateOf<CustomerDto?>(null) }
     var pendingDeleteDebt by remember { mutableStateOf<DebtDto?>(null) }
     var pendingDeletePayment by remember { mutableStateOf<PaymentDto?>(null) }
@@ -493,6 +495,10 @@ fun PxLedgerApp(
                                 payingDebt = activeDetailDebt
                                 detailDebtId = null
                             },
+                            onExtendDue = {
+                                extendingDebt = activeDetailDebt
+                                detailDebtId = null
+                            },
                             onRemindWa = {
                                 val waUrl = Formatters.buildWaReminderUrl(activeDetailDebt)
                                 if (waUrl != null) {
@@ -570,6 +576,39 @@ fun PxLedgerApp(
                                             reloadDashboard()
                                         }
                                         .onFailure { handleApiFailure(it) }
+                                    isMutating = false
+                                }
+                            }
+                        )
+                    }
+
+                    val extendTarget = extendingDebt
+                    if (extendTarget != null) {
+                        ExtendDueSheet(
+                            debt = extendTarget,
+                            isBusy = isMutating,
+                            onDismiss = { extendingDebt = null },
+                            onSubmit = { newDue, updatedNotes ->
+                                scope.launch {
+                                    isMutating = true
+                                    apiClient.updateDebt(
+                                        prefs.sessionToken,
+                                        extendTarget.id,
+                                        UpdateDebtRequest(
+                                            customerName = extendTarget.customerName,
+                                            customerPhone = extendTarget.customerPhone,
+                                            principalAmount = extendTarget.principalAmount,
+                                            interestType = extendTarget.interestType,
+                                            interestRate = extendTarget.interestRate,
+                                            transactionDate = extendTarget.transactionDate,
+                                            dueDate = newDue,
+                                            notes = updatedNotes
+                                        )
+                                    ).onSuccess {
+                                        extendingDebt = null
+                                        showSnack("Jatuh tempo diperpanjang.")
+                                        reloadDashboard()
+                                    }.onFailure { handleApiFailure(it) }
                                     isMutating = false
                                 }
                             }

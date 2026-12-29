@@ -2,6 +2,13 @@
 
 Semua perubahan penting pada proyek ini dicatat di berkas ini.
 
+## [v0.7.0] — 2026-12-30
+
+- **Kartu Hutang Bento 2-Kolom:** Nomor transaksi dipindahkan ke sheet detail saja agar kartu lebih bersih; sisa dan terbayar tampil dalam 2 kotak bento sejajar, tombol `WA` dan `Catat Cicilan` selebar kartu.
+- **Kontras Sheet & Form Diperjelas:** `sheetBg`, kartu seksi (`Surface`), serta input dan chip (`SurfaceElevated`) diberi pemisahan warna yang tegas agar judul, seksi, dan form tidak lagi menyatu.
+- **Tombol Bayar Bunga Saja:** Di form cicilan, saat masih ada sisa bunga muncul tombol cepat `Bayar Bunga Saja` beserta nominalnya.
+- **Perpanjangan Jatuh Tempo:** Di sheet detail hutang ada tombol `Perpanjang Tempo` lengkap dengan chip cepat `+7h`, `+14h`, `+30h`, DatePicker, dan alasan opsional (tercatat di catatan hutang).
+
 ## [v0.6.1] — 2026-12-30
 
 - **Daftar Bank Dirampingkan:** Default bank untuk metode transfer kini hanya `SeaBank` dan `DANA` (bank lain tetap bisa ditambah lewat `+ Tambah Bank`).

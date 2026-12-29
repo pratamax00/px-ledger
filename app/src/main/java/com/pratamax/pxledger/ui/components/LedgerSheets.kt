@@ -112,6 +112,8 @@ private val ThousandSeparatorTransformation = VisualTransformation { text ->
 private fun sheetFieldColors() = OutlinedTextFieldDefaults.colors(
     focusedBorderColor = PxColors.Primary,
     unfocusedBorderColor = PxColors.Border,
+    focusedContainerColor = PxColors.SurfaceElevated,
+    unfocusedContainerColor = PxColors.SurfaceElevated,
     focusedTextColor = PxColors.TextPrimary,
     unfocusedTextColor = PxColors.TextPrimary,
     focusedLabelColor = PxColors.TextSecondary,
@@ -126,6 +128,7 @@ fun DebtDetailSheet(
     onDismiss: () -> Unit,
     onEdit: () -> Unit,
     onPay: () -> Unit,
+    onExtendDue: () -> Unit,
     onRemindWa: () -> Unit,
     onDeleteDebt: () -> Unit,
     onDeletePayment: (PaymentDto) -> Unit
@@ -215,10 +218,34 @@ fun DebtDetailSheet(
 
             if (debt.status != "paid") {
                 Spacer(modifier = Modifier.height(12.dp))
+                Button(
+                    onClick = onPay,
+                    shape = RoundedCornerShape(12.dp),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = PxColors.Primary,
+                        contentColor = PxColors.OnPrimary
+                    ),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(48.dp)
+                ) {
+                    Icon(PxIcons.Wallet, null, modifier = Modifier.size(16.dp))
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text(PxStr.recordPayment, fontWeight = FontWeight.SemiBold, fontSize = 13.5.sp)
+                }
+                Spacer(modifier = Modifier.height(8.dp))
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
+                    OutlinedButton(
+                        onClick = onExtendDue,
+                        shape = RoundedCornerShape(10.dp),
+                        border = BorderStroke(1.dp, PxColors.Border),
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        Text(PxStr.extendDue, color = PxColors.TextPrimary, fontSize = 12.5.sp, fontWeight = FontWeight.Medium)
+                    }
                     if (debt.customerPhone.isNotBlank()) {
                         OutlinedButton(
                             onClick = onRemindWa,
@@ -230,19 +257,6 @@ fun DebtDetailSheet(
                             Spacer(modifier = Modifier.width(6.dp))
                             Text(PxStr.remindWa, color = PxColors.TextPrimary, fontSize = 12.5.sp)
                         }
-                    }
-                    Button(
-                        onClick = onPay,
-                        shape = RoundedCornerShape(10.dp),
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = PxColors.Primary,
-                            contentColor = PxColors.OnPrimary
-                        ),
-                        modifier = Modifier.weight(1f)
-                    ) {
-                        Icon(PxIcons.Wallet, null, modifier = Modifier.size(16.dp))
-                        Spacer(modifier = Modifier.width(6.dp))
-                        Text(PxStr.recordPayment, fontWeight = FontWeight.SemiBold, fontSize = 12.5.sp)
                     }
                 }
             }
@@ -557,7 +571,7 @@ fun DebtFormSheet(
                                     }
                                 },
                             shape = RoundedCornerShape(10.dp),
-                            color = if (selected) PxColors.Primary else PxColors.Surface,
+                            color = if (selected) PxColors.Primary else PxColors.SurfaceElevated,
                             border = BorderStroke(1.dp, if (selected) PxColors.Primary else PxColors.Border)
                         ) {
                             Box(
@@ -601,7 +615,7 @@ fun DebtFormSheet(
                     Surface(
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(10.dp),
-                        color = PxColors.Surface,
+                        color = PxColors.SurfaceElevated,
                         border = BorderStroke(1.dp, PxColors.Border)
                     ) {
                         Column(
@@ -665,7 +679,7 @@ fun DebtFormSheet(
                                 .weight(1f)
                                 .clickable { dueDate = targetIso },
                             shape = RoundedCornerShape(9.dp),
-                            color = if (active) PxColors.Primary else PxColors.Surface,
+                            color = if (active) PxColors.Primary else PxColors.SurfaceElevated,
                             border = BorderStroke(1.dp, if (active) PxColors.Primary else PxColors.Border)
                         ) {
                             Box(
@@ -766,7 +780,7 @@ private fun SheetSectionCard(
     Surface(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(14.dp),
-        color = PxColors.SurfaceElevated,
+        color = PxColors.Surface,
         border = BorderStroke(1.dp, PxColors.Border)
     ) {
         Column(
@@ -793,7 +807,7 @@ private fun SheetChoiceChip(
     Surface(
         modifier = Modifier.clickable(onClick = onClick),
         shape = RoundedCornerShape(10.dp),
-        color = if (selected) PxColors.Primary else PxColors.Surface,
+        color = if (selected) PxColors.Primary else PxColors.SurfaceElevated,
         border = BorderStroke(1.dp, if (selected) PxColors.Primary else PxColors.Border)
     ) {
         Text(
@@ -817,7 +831,7 @@ private fun PxDateField(
     Surface(
         modifier = modifier.clickable(onClick = onClick),
         shape = RoundedCornerShape(10.dp),
-        color = PxColors.Surface,
+        color = PxColors.SurfaceElevated,
         border = BorderStroke(1.dp, PxColors.Border)
     ) {
         Column(modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp)) {
@@ -950,7 +964,7 @@ fun PaySheet(
             Surface(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(14.dp),
-                color = PxColors.SurfaceElevated,
+                color = PxColors.Surface,
                 border = BorderStroke(1.dp, PxColors.Border)
             ) {
                 Column(
@@ -1026,7 +1040,7 @@ fun PaySheet(
                                 .weight(1f)
                                 .clickable { amount = target.toString() },
                             shape = RoundedCornerShape(9.dp),
-                            color = if (active) PxColors.Primary else PxColors.Surface,
+                            color = if (active) PxColors.Primary else PxColors.SurfaceElevated,
                             border = BorderStroke(1.dp, if (active) PxColors.Primary else PxColors.Border)
                         ) {
                             Box(
@@ -1044,13 +1058,48 @@ fun PaySheet(
                     }
                 }
 
+                if (remInterest > 0L) {
+                    val activeInt = parsedAmount == remInterest
+                    Surface(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable { amount = remInterest.toString() },
+                        shape = RoundedCornerShape(10.dp),
+                        color = if (activeInt) PxColors.Warning.copy(alpha = 0.22f) else PxColors.SurfaceElevated,
+                        border = BorderStroke(
+                            1.dp,
+                            if (activeInt) PxColors.Warning else PxColors.Warning.copy(alpha = 0.45f)
+                        )
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = PxStr.payInterestOnly,
+                                color = PxColors.Warning,
+                                fontSize = 12.5.sp,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                            Text(
+                                text = Formatters.formatRp(remInterest),
+                                color = PxColors.Warning,
+                                fontSize = 12.5.sp,
+                                fontWeight = FontWeight.Bold,
+                                fontFamily = PxFonts.Mono
+                            )
+                        }
+                    }
+                }
+
                 if (parsedAmount != null) {
                     val split = Formatters.splitPayment(parsedAmount, remInterest, remPrincipal)
                     val leftAfter = (debt.remainingTotal - parsedAmount).coerceAtLeast(0L)
                     Surface(
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(10.dp),
-                        color = PxColors.Surface,
+                        color = PxColors.SurfaceElevated,
                         border = BorderStroke(1.dp, PxColors.Border)
                     ) {
                         Column(
@@ -1099,7 +1148,7 @@ fun PaySheet(
                                 .weight(1f)
                                 .clickable { method = m },
                             shape = RoundedCornerShape(10.dp),
-                            color = if (selected) PxColors.Primary else PxColors.Surface,
+                            color = if (selected) PxColors.Primary else PxColors.SurfaceElevated,
                             border = BorderStroke(1.dp, if (selected) PxColors.Primary else PxColors.Border)
                         ) {
                             Box(
@@ -1194,7 +1243,7 @@ fun PaySheet(
                     Surface(
                         modifier = Modifier.clickable { date = Formatters.todayIso() },
                         shape = RoundedCornerShape(10.dp),
-                        color = if (date == Formatters.todayIso()) PxColors.Primary else PxColors.Surface,
+                        color = if (date == Formatters.todayIso()) PxColors.Primary else PxColors.SurfaceElevated,
                         border = BorderStroke(
                             1.dp,
                             if (date == Formatters.todayIso()) PxColors.Primary else PxColors.Border
@@ -1422,6 +1471,153 @@ fun CustomerEditSheet(
             }
 
             Spacer(modifier = Modifier.height(16.dp))
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun ExtendDueSheet(
+    debt: DebtDto,
+    isBusy: Boolean,
+    onDismiss: () -> Unit,
+    onSubmit: (newDueDate: String, updatedNotes: String) -> Unit
+) {
+    val baseDate = runCatching {
+        java.time.LocalDate.parse(debt.dueDate?.take(10) ?: Formatters.todayIso())
+    }.getOrElse { java.time.LocalDate.now() }
+
+    var newDue by remember(debt) { mutableStateOf(Formatters.addDaysIso(7, baseDate)) }
+    var reason by remember { mutableStateOf("") }
+    var showPicker by remember { mutableStateOf(false) }
+
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+
+    if (showPicker) {
+        val pickerState = rememberDatePickerState(
+            initialSelectedDateMillis = Formatters.isoToEpochMillis(newDue) ?: System.currentTimeMillis()
+        )
+        DatePickerDialog(
+            onDismissRequest = { showPicker = false },
+            confirmButton = {
+                TextButton(onClick = {
+                    pickerState.selectedDateMillis?.let { newDue = Formatters.epochMillisToIso(it) }
+                    showPicker = false
+                }) { Text(PxStr.save) }
+            },
+            dismissButton = {
+                TextButton(onClick = { showPicker = false }) { Text(PxStr.cancel) }
+            }
+        ) { DatePicker(state = pickerState) }
+    }
+
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = sheetState,
+        containerColor = PxColors.SheetBg
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .navigationBarsPadding()
+                .imePadding()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 18.dp, vertical = 6.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(
+                    text = PxStr.extendDueTitle,
+                    color = PxColors.TextPrimary,
+                    fontSize = 19.sp,
+                    fontWeight = FontWeight.Bold
+                )
+                Text(
+                    text = "${debt.customerName} · ${debt.number}",
+                    color = PxColors.TextSecondary,
+                    fontSize = 12.5.sp,
+                    fontFamily = PxFonts.Mono
+                )
+            }
+
+            SheetSectionCard(title = PxStr.sectionSchedule) {
+                DetailRow(PxStr.currentDueLabel, Formatters.formatDateId(debt.dueDate))
+
+                PxDateField(
+                    label = PxStr.newDueLabel,
+                    value = newDue,
+                    onClick = { showPicker = true },
+                    modifier = Modifier.fillMaxWidth()
+                )
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    listOf(
+                        "+7h" to Formatters.addDaysIso(7, baseDate),
+                        "+14h" to Formatters.addDaysIso(14, baseDate),
+                        "+30h" to Formatters.addDaysIso(30, baseDate)
+                    ).forEach { (label, targetIso) ->
+                        val active = newDue == targetIso
+                        Surface(
+                            modifier = Modifier
+                                .weight(1f)
+                                .clickable { newDue = targetIso },
+                            shape = RoundedCornerShape(9.dp),
+                            color = if (active) PxColors.Primary else PxColors.SurfaceElevated,
+                            border = BorderStroke(1.dp, if (active) PxColors.Primary else PxColors.Border)
+                        ) {
+                            Box(
+                                modifier = Modifier.padding(vertical = 8.dp),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text(
+                                    text = label,
+                                    color = if (active) PxColors.OnPrimary else PxColors.TextSecondary,
+                                    fontSize = 12.sp,
+                                    fontWeight = FontWeight.SemiBold
+                                )
+                            }
+                        }
+                    }
+                }
+
+                OutlinedTextField(
+                    value = reason,
+                    onValueChange = { reason = it },
+                    label = { Text(PxStr.extendReasonHint) },
+                    singleLine = true,
+                    colors = sheetFieldColors(),
+                    shape = RoundedCornerShape(10.dp),
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
+
+            Button(
+                onClick = {
+                    val noteLine = reason.trim().let { r ->
+                        val tag = "[Perpanjang → ${Formatters.formatDateId(newDue)}]" +
+                            if (r.isNotEmpty()) " $r" else ""
+                        if (debt.notes.isBlank()) tag else "${debt.notes}
+$tag"
+                    }
+                    onSubmit(newDue, noteLine)
+                },
+                enabled = !isBusy && newDue.isNotBlank(),
+                shape = RoundedCornerShape(12.dp),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = PxColors.Primary,
+                    contentColor = PxColors.OnPrimary
+                ),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(50.dp)
+            ) {
+                Text(PxStr.save, fontWeight = FontWeight.SemiBold, fontSize = 14.5.sp)
+            }
+
+            Spacer(modifier = Modifier.height(14.dp))
         }
     }
 }

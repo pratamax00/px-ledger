@@ -109,7 +109,13 @@ data class PxStrings(
     val sectionAmountInterest: String,
     val sectionSchedule: String,
     val sectionMethod: String,
-    val sectionOther: String
+    val sectionOther: String,
+    val payInterestOnly: String,
+    val extendDue: String,
+    val extendDueTitle: String,
+    val currentDueLabel: String,
+    val newDueLabel: String,
+    val extendReasonHint: String
 )
 
 private val IdStrings = PxStrings(
@@ -214,7 +220,13 @@ private val IdStrings = PxStrings(
     sectionAmountInterest = "Pinjaman & Bunga",
     sectionSchedule = "Jadwal",
     sectionMethod = "Metode Pembayaran",
-    sectionOther = "Tanggal & Catatan"
+    sectionOther = "Tanggal & Catatan",
+    payInterestOnly = "Bayar Bunga Saja",
+    extendDue = "Perpanjang Tempo",
+    extendDueTitle = "Perpanjang Jatuh Tempo",
+    currentDueLabel = "Tempo Saat Ini",
+    newDueLabel = "Tempo Baru",
+    extendReasonHint = "Alasan perpanjangan (opsional)"
 )
 
 private val EnStrings = PxStrings(
@@ -319,7 +331,13 @@ private val EnStrings = PxStrings(
     sectionAmountInterest = "Loan & Interest",
     sectionSchedule = "Schedule",
     sectionMethod = "Payment Method",
-    sectionOther = "Date & Notes"
+    sectionOther = "Date & Notes",
+    payInterestOnly = "Pay Interest Only",
+    extendDue = "Extend Due",
+    extendDueTitle = "Extend Due Date",
+    currentDueLabel = "Current Due",
+    newDueLabel = "New Due Date",
+    extendReasonHint = "Extension note (optional)"
 )
 
 val LocalPxStrings = staticCompositionLocalOf { IdStrings }
