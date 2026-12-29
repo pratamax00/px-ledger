@@ -104,7 +104,12 @@ data class PxStrings(
     val proofLabel: String,
     val pickProof: String,
     val changeProof: String,
-    val remainingShort: String
+    val remainingShort: String,
+    val sectionBorrower: String,
+    val sectionAmountInterest: String,
+    val sectionSchedule: String,
+    val sectionMethod: String,
+    val sectionOther: String
 )
 
 private val IdStrings = PxStrings(
@@ -204,7 +209,12 @@ private val IdStrings = PxStrings(
     proofLabel = "Bukti Pembayaran",
     pickProof = "Pilih Gambar",
     changeProof = "Ganti",
-    remainingShort = "Sisa"
+    remainingShort = "Sisa",
+    sectionBorrower = "Peminjam",
+    sectionAmountInterest = "Pinjaman & Bunga",
+    sectionSchedule = "Jadwal",
+    sectionMethod = "Metode Pembayaran",
+    sectionOther = "Tanggal & Catatan"
 )
 
 private val EnStrings = PxStrings(
@@ -304,7 +314,12 @@ private val EnStrings = PxStrings(
     proofLabel = "Payment Proof",
     pickProof = "Pick Image",
     changeProof = "Change",
-    remainingShort = "Left"
+    remainingShort = "Left",
+    sectionBorrower = "Borrower",
+    sectionAmountInterest = "Loan & Interest",
+    sectionSchedule = "Schedule",
+    sectionMethod = "Payment Method",
+    sectionOther = "Date & Notes"
 )
 
 val LocalPxStrings = staticCompositionLocalOf { IdStrings }

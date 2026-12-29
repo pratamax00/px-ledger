@@ -10,6 +10,9 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -448,241 +451,249 @@ fun DebtFormSheet(
                 .navigationBarsPadding()
                 .imePadding()
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 20.dp, vertical = 8.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
+                .padding(horizontal = 18.dp, vertical = 6.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             Text(
                 text = if (editing == null) PxStr.addDebt else PxStr.editDebt,
                 color = PxColors.TextPrimary,
-                fontSize = 18.sp,
+                fontSize = 19.sp,
                 fontWeight = FontWeight.Bold
             )
 
-            if (customers.isNotEmpty()) {
-                Text(
-                    text = PxStr.pickCustomer,
-                    color = PxColors.TextMuted,
-                    fontSize = 11.5.sp,
-                    fontWeight = FontWeight.SemiBold
-                )
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
-                    customers.forEach { customer ->
-                        val selected = customerId == customer.id && name == customer.name
-                        Surface(
-                            modifier = Modifier.clickable {
-                                customerId = customer.id
-                                name = customer.name
-                                phone = customer.phone
-                            },
-                            shape = RoundedCornerShape(9.dp),
-                            color = if (selected) PxColors.Primary else PxColors.SurfaceElevated,
-                            border = BorderStroke(1.dp, if (selected) PxColors.Primary else PxColors.Border)
-                        ) {
-                            Text(
-                                text = customer.name,
-                                color = if (selected) PxColors.OnPrimary else PxColors.TextSecondary,
-                                fontSize = 12.sp,
-                                fontWeight = FontWeight.Medium,
-                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
+            // Seksi 1: Peminjam
+            SheetSectionCard(title = PxStr.sectionBorrower) {
+                if (customers.isNotEmpty()) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        customers.forEach { customer ->
+                            val selected = customerId == customer.id && name == customer.name
+                            SheetChoiceChip(
+                                label = customer.name,
+                                selected = selected,
+                                onClick = {
+                                    customerId = customer.id
+                                    name = customer.name
+                                    phone = customer.phone
+                                }
                             )
                         }
-                    }
-                    Surface(
-                        modifier = Modifier.clickable {
-                            customerId = null
-                            name = ""
-                            phone = ""
-                        },
-                        shape = RoundedCornerShape(9.dp),
-                        color = if (customerId == null) PxColors.Primary else PxColors.SurfaceElevated,
-                        border = BorderStroke(1.dp, if (customerId == null) PxColors.Primary else PxColors.Border)
-                    ) {
-                        Text(
-                            text = PxStr.newCustomer,
-                            color = if (customerId == null) PxColors.OnPrimary else PxColors.TextSecondary,
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.Medium,
-                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
-                        )
-                    }
-                }
-            }
-
-            OutlinedTextField(
-                value = name,
-                onValueChange = {
-                    name = it
-                    customerId = null
-                },
-                label = { Text(PxStr.customerName) },
-                singleLine = true,
-                colors = sheetFieldColors(),
-                shape = RoundedCornerShape(10.dp),
-                modifier = Modifier.fillMaxWidth()
-            )
-            OutlinedTextField(
-                value = phone,
-                onValueChange = { phone = it },
-                label = { Text(PxStr.customerPhone) },
-                singleLine = true,
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
-                colors = sheetFieldColors(),
-                shape = RoundedCornerShape(10.dp),
-                modifier = Modifier.fillMaxWidth()
-            )
-            OutlinedTextField(
-                value = principal,
-                onValueChange = { principal = it.filter { ch -> ch.isDigit() } },
-                label = { Text(PxStr.principalAmount) },
-                singleLine = true,
-                visualTransformation = ThousandSeparatorTransformation,
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                colors = sheetFieldColors(),
-                shape = RoundedCornerShape(10.dp),
-                modifier = Modifier.fillMaxWidth()
-            )
-
-            Text(
-                text = PxStr.interestLabel,
-                color = PxColors.TextMuted,
-                fontSize = 11.5.sp,
-                fontWeight = FontWeight.SemiBold
-            )
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .horizontalScroll(rememberScrollState()),
-                horizontalArrangement = Arrangement.spacedBy(6.dp)
-            ) {
-                listOf(
-                    "none" to PxStr.interestNone,
-                    "10" to "10%",
-                    "20" to "20%",
-                    "custom" to PxStr.interestCustom
-                ).forEach { (key, label) ->
-                    val selected = interestChoice == key
-                    Surface(
-                        modifier = Modifier.clickable {
-                            interestChoice = key
-                            interestRate = when (key) {
-                                "10" -> "10"
-                                "20" -> "20"
-                                "custom" -> if (interestRate == "10" || interestRate == "20") "" else interestRate
-                                else -> ""
+                        SheetChoiceChip(
+                            label = PxStr.newCustomer,
+                            selected = customerId == null,
+                            onClick = {
+                                customerId = null
+                                name = ""
+                                phone = ""
                             }
-                        },
-                        shape = RoundedCornerShape(9.dp),
-                        color = if (selected) PxColors.Primary else PxColors.SurfaceElevated,
-                        border = BorderStroke(1.dp, if (selected) PxColors.Primary else PxColors.Border)
-                    ) {
-                        Text(
-                            text = label,
-                            color = if (selected) PxColors.OnPrimary else PxColors.TextSecondary,
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
                         )
                     }
                 }
-            }
 
-            if (interestChoice == "custom") {
                 OutlinedTextField(
-                    value = interestRate,
-                    onValueChange = { interestRate = it.filter { ch -> ch.isDigit() || ch == '.' } },
-                    label = { Text(PxStr.interestRate) },
+                    value = name,
+                    onValueChange = {
+                        name = it
+                        customerId = null
+                    },
+                    label = { Text(PxStr.customerName) },
                     singleLine = true,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                    colors = sheetFieldColors(),
+                    shape = RoundedCornerShape(10.dp),
+                    modifier = Modifier.fillMaxWidth()
+                )
+                OutlinedTextField(
+                    value = phone,
+                    onValueChange = { phone = it },
+                    label = { Text(PxStr.customerPhone) },
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
                     colors = sheetFieldColors(),
                     shape = RoundedCornerShape(10.dp),
                     modifier = Modifier.fillMaxWidth()
                 )
             }
 
-            if (amountVal != null) {
-                val dueDiff = Formatters.dueDiffDays(dueDate)
-                val dueCountdown = when {
-                    dueDiff == null -> null
-                    dueDiff == 0L -> PxStr.dueToday
-                    dueDiff > 0L -> PxStr.dueInDays.replace("%d", dueDiff.toString())
-                    else -> PxStr.dueOverdue.replace("%d", (-dueDiff).toString())
-                }
-                Surface(
-                    modifier = Modifier.fillMaxWidth(),
+            // Seksi 2: Pinjaman & Bunga
+            SheetSectionCard(title = PxStr.sectionAmountInterest) {
+                OutlinedTextField(
+                    value = principal,
+                    onValueChange = { principal = it.filter { ch -> ch.isDigit() } },
+                    label = { Text(PxStr.principalAmount) },
+                    placeholder = { Text("0", fontSize = 14.sp, color = PxColors.TextMuted) },
+                    singleLine = true,
+                    visualTransformation = ThousandSeparatorTransformation,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    colors = sheetFieldColors(),
                     shape = RoundedCornerShape(10.dp),
-                    color = PxColors.SurfaceElevated,
-                    border = BorderStroke(1.dp, PxColors.Border)
+                    modifier = Modifier.fillMaxWidth()
+                )
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
-                    Column(
-                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
-                        verticalArrangement = Arrangement.spacedBy(4.dp)
-                    ) {
-                        if (interestVal > 0L) {
-                            val rateLabel = if (rateVal % 1.0 == 0.0) rateVal.toLong().toString() else rateVal.toString()
-                            SplitRow("${PxStr.interestLabel} ($rateLabel%)", interestVal, PxColors.Warning)
+                    listOf(
+                        "none" to PxStr.interestNone,
+                        "10" to "10%",
+                        "20" to "20%",
+                        "custom" to PxStr.interestCustom
+                    ).forEach { (key, label) ->
+                        val selected = interestChoice == key
+                        Surface(
+                            modifier = Modifier
+                                .weight(if (key == "none") 1.4f else 1f)
+                                .clickable {
+                                    interestChoice = key
+                                    interestRate = when (key) {
+                                        "10" -> "10"
+                                        "20" -> "20"
+                                        "custom" -> if (interestRate == "10" || interestRate == "20") "" else interestRate
+                                        else -> ""
+                                    }
+                                },
+                            shape = RoundedCornerShape(10.dp),
+                            color = if (selected) PxColors.Primary else PxColors.Surface,
+                            border = BorderStroke(1.dp, if (selected) PxColors.Primary else PxColors.Border)
+                        ) {
+                            Box(
+                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 10.dp),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text(
+                                    text = label,
+                                    color = if (selected) PxColors.OnPrimary else PxColors.TextSecondary,
+                                    fontSize = 11.5.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
                         }
-                        DetailRow(
-                            label = PxStr.totalReturn,
-                            value = Formatters.formatRp(totalVal),
-                            bold = true
-                        )
-                        if (dueCountdown != null) {
-                            HorizontalDivider(color = PxColors.Divider)
+                    }
+                }
+
+                if (interestChoice == "custom") {
+                    OutlinedTextField(
+                        value = interestRate,
+                        onValueChange = { interestRate = it.filter { ch -> ch.isDigit() || ch == '.' } },
+                        label = { Text(PxStr.interestRate) },
+                        singleLine = true,
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                        colors = sheetFieldColors(),
+                        shape = RoundedCornerShape(10.dp),
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
+
+                if (amountVal != null) {
+                    val dueDiff = Formatters.dueDiffDays(dueDate)
+                    val dueCountdown = when {
+                        dueDiff == null -> null
+                        dueDiff == 0L -> PxStr.dueToday
+                        dueDiff > 0L -> PxStr.dueInDays.replace("%d", dueDiff.toString())
+                        else -> PxStr.dueOverdue.replace("%d", (-dueDiff).toString())
+                    }
+                    Surface(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(10.dp),
+                        color = PxColors.Surface,
+                        border = BorderStroke(1.dp, PxColors.Border)
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                            verticalArrangement = Arrangement.spacedBy(5.dp)
+                        ) {
+                            if (interestVal > 0L) {
+                                val rateLabel = if (rateVal % 1.0 == 0.0) rateVal.toLong().toString() else rateVal.toString()
+                                SplitRow("${PxStr.interestLabel} ($rateLabel%)", interestVal, PxColors.Warning)
+                            }
                             DetailRow(
-                                label = PxStr.dueDate,
-                                value = "${Formatters.formatDateId(dueDate)} · $dueCountdown"
+                                label = PxStr.totalReturn,
+                                value = Formatters.formatRp(totalVal),
+                                bold = true
                             )
+                            if (dueCountdown != null) {
+                                HorizontalDivider(color = PxColors.Divider)
+                                DetailRow(
+                                    label = PxStr.dueDate,
+                                    value = "${Formatters.formatDateId(dueDate)} · $dueCountdown"
+                                )
+                            }
                         }
                     }
                 }
             }
 
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                PxDateField(
-                    label = PxStr.transactionDate,
-                    value = txDate,
-                    onClick = { showTxPicker = true },
-                    modifier = Modifier.weight(1f)
-                )
-                PxDateField(
-                    label = PxStr.dueDate,
-                    value = dueDate,
-                    onClick = { showDuePicker = true },
-                    modifier = Modifier.weight(1f)
+            // Seksi 3: Jadwal & Catatan
+            SheetSectionCard(title = PxStr.sectionSchedule) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    PxDateField(
+                        label = PxStr.transactionDate,
+                        value = txDate,
+                        onClick = { showTxPicker = true },
+                        modifier = Modifier.weight(1f)
+                    )
+                    PxDateField(
+                        label = PxStr.dueDate,
+                        value = dueDate,
+                        onClick = { showDuePicker = true },
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    listOf(
+                        PxStr.quickToday to Formatters.todayIso(),
+                        PxStr.quickDays7 to Formatters.addDaysIso(7),
+                        PxStr.quickDays14 to Formatters.addDaysIso(14),
+                        PxStr.quickDays30 to Formatters.addDaysIso(30)
+                    ).forEach { (label, targetIso) ->
+                        val active = dueDate == targetIso
+                        Surface(
+                            modifier = Modifier
+                                .weight(1f)
+                                .clickable { dueDate = targetIso },
+                            shape = RoundedCornerShape(9.dp),
+                            color = if (active) PxColors.Primary else PxColors.Surface,
+                            border = BorderStroke(1.dp, if (active) PxColors.Primary else PxColors.Border)
+                        ) {
+                            Box(
+                                modifier = Modifier.padding(vertical = 8.dp),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text(
+                                    text = label,
+                                    color = if (active) PxColors.OnPrimary else PxColors.TextSecondary,
+                                    fontSize = 11.5.sp,
+                                    fontWeight = FontWeight.Medium,
+                                    maxLines = 1
+                                )
+                            }
+                        }
+                    }
+                }
+
+                OutlinedTextField(
+                    value = notes,
+                    onValueChange = { notes = it },
+                    label = { Text(PxStr.notes) },
+                    maxLines = 3,
+                    colors = sheetFieldColors(),
+                    shape = RoundedCornerShape(10.dp),
+                    modifier = Modifier.fillMaxWidth()
                 )
             }
-
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .horizontalScroll(rememberScrollState()),
-                horizontalArrangement = Arrangement.spacedBy(6.dp)
-            ) {
-                QuickChip(PxStr.quickToday) { dueDate = Formatters.todayIso() }
-                QuickChip(PxStr.quickDays7) { dueDate = Formatters.addDaysIso(7) }
-                QuickChip(PxStr.quickDays14) { dueDate = Formatters.addDaysIso(14) }
-                QuickChip(PxStr.quickDays30) { dueDate = Formatters.addDaysIso(30) }
-            }
-
-            OutlinedTextField(
-                value = notes,
-                onValueChange = { notes = it },
-                label = { Text(PxStr.notes) },
-                maxLines = 3,
-                colors = sheetFieldColors(),
-                shape = RoundedCornerShape(10.dp),
-                modifier = Modifier.fillMaxWidth()
-            )
-
-            Spacer(modifier = Modifier.height(4.dp))
 
             Button(
                 onClick = {
@@ -727,21 +738,71 @@ fun DebtFormSheet(
                 ),
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(48.dp)
+                    .height(50.dp)
             ) {
-                Text(PxStr.save, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
+                Text(PxStr.save, fontWeight = FontWeight.SemiBold, fontSize = 14.5.sp)
             }
 
             if (disabledReason != null) {
                 Text(
                     text = disabledReason,
                     color = PxColors.TextMuted,
-                    fontSize = 11.5.sp
+                    fontSize = 12.sp,
+                    modifier = Modifier.fillMaxWidth(),
+                    textAlign = TextAlign.Center
                 )
             }
 
-            Spacer(modifier = Modifier.height(16.dp))
+            Spacer(modifier = Modifier.height(14.dp))
         }
+    }
+}
+
+@Composable
+private fun SheetSectionCard(
+    title: String,
+    content: @Composable () -> Unit
+) {
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(14.dp),
+        color = PxColors.SurfaceElevated,
+        border = BorderStroke(1.dp, PxColors.Border)
+    ) {
+        Column(
+            modifier = Modifier.padding(12.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            Text(
+                text = title,
+                color = PxColors.TextMuted,
+                fontSize = 11.5.sp,
+                fontWeight = FontWeight.SemiBold
+            )
+            content()
+        }
+    }
+}
+
+@Composable
+private fun SheetChoiceChip(
+    label: String,
+    selected: Boolean,
+    onClick: () -> Unit
+) {
+    Surface(
+        modifier = Modifier.clickable(onClick = onClick),
+        shape = RoundedCornerShape(10.dp),
+        color = if (selected) PxColors.Primary else PxColors.Surface,
+        border = BorderStroke(1.dp, if (selected) PxColors.Primary else PxColors.Border)
+    ) {
+        Text(
+            text = label,
+            color = if (selected) PxColors.OnPrimary else PxColors.TextSecondary,
+            fontSize = 12.sp,
+            fontWeight = FontWeight.Medium,
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
+        )
     }
 }
 
@@ -852,6 +913,10 @@ fun PaySheet(
         } else base
     }
 
+    val remInterest = Formatters.remainingInterest(debt)
+    val remPrincipal = Formatters.remainingPrincipal(debt)
+    val parsedAmount = Formatters.parsePositiveAmount(amount)
+
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
@@ -863,288 +928,346 @@ fun PaySheet(
                 .navigationBarsPadding()
                 .imePadding()
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 20.dp, vertical = 8.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
+                .padding(horizontal = 18.dp, vertical = 6.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            Text(
-                text = PxStr.recordPayment,
-                color = PxColors.TextPrimary,
-                fontSize = 18.sp,
-                fontWeight = FontWeight.Bold
-            )
-            Text(
-                text = "${debt.customerName} · Sisa ${Formatters.formatRp(debt.remainingTotal)}",
-                color = PxColors.TextSecondary,
-                fontSize = 12.5.sp
-            )
+            // Header
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(
+                    text = PxStr.recordPayment,
+                    color = PxColors.TextPrimary,
+                    fontSize = 19.sp,
+                    fontWeight = FontWeight.Bold
+                )
+                Text(
+                    text = debt.customerName,
+                    color = PxColors.TextSecondary,
+                    fontSize = 13.sp
+                )
+            }
 
-            val remInterest = Formatters.remainingInterest(debt)
-            val remPrincipal = Formatters.remainingPrincipal(debt)
-
+            // Kartu Ringkasan Sisa (2 atau 3 kolom ringkas, tidak menumpuk)
             Surface(
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(10.dp),
+                shape = RoundedCornerShape(14.dp),
                 color = PxColors.SurfaceElevated,
                 border = BorderStroke(1.dp, PxColors.Border)
             ) {
                 Column(
-                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
-                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                    modifier = Modifier.padding(14.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    if (remInterest > 0L) {
-                        DetailRow(PxStr.remainingInterestLabel, Formatters.formatRp(remInterest))
-                    }
-                    DetailRow(PxStr.remainingPrincipalLabel, Formatters.formatRp(remPrincipal))
-                }
-            }
-
-            OutlinedTextField(
-                value = amount,
-                onValueChange = { amount = it.filter { ch -> ch.isDigit() } },
-                label = { Text(PxStr.paymentAmount) },
-                placeholder = { Text("0", fontSize = 13.sp, color = PxColors.TextMuted) },
-                singleLine = true,
-                visualTransformation = ThousandSeparatorTransformation,
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                colors = sheetFieldColors(),
-                shape = RoundedCornerShape(10.dp),
-                modifier = Modifier.fillMaxWidth()
-            )
-
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .horizontalScroll(rememberScrollState()),
-                horizontalArrangement = Arrangement.spacedBy(6.dp)
-            ) {
-                listOf(25 to "25%", 50 to "50%", 75 to "75%", 100 to "100%").forEach { (pct, label) ->
-                    QuickChip(label) {
-                        val part = (debt.remainingTotal * pct / 100L).coerceAtLeast(1L)
-                        amount = part.toString()
-                    }
-                }
-            }
-
-            val parsedAmount = Formatters.parsePositiveAmount(amount)
-            if (parsedAmount != null) {
-                val split = Formatters.splitPayment(parsedAmount, remInterest, remPrincipal)
-                val leftAfter = (debt.remainingTotal - parsedAmount).coerceAtLeast(0L)
-                Surface(
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(10.dp),
-                    color = PxColors.SurfaceElevated,
-                    border = BorderStroke(1.dp, PxColors.Border)
-                ) {
-                    Column(
-                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
-                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                    Text(
+                        text = PxStr.remainingShort,
+                        color = PxColors.TextMuted,
+                        fontSize = 11.5.sp
+                    )
+                    Text(
+                        text = Formatters.formatRp(debt.remainingTotal),
+                        color = PxColors.TextPrimary,
+                        fontSize = 22.sp,
+                        fontWeight = FontWeight.Bold,
+                        fontFamily = PxFonts.Mono
+                    )
+                    HorizontalDivider(color = PxColors.Divider)
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween
                     ) {
-                        Text(
-                            text = PxStr.payBreakdown,
-                            color = PxColors.TextMuted,
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.SemiBold
-                        )
-                        SplitRow(PxStr.toInterest, split.interestPart, PxColors.Warning)
-                        SplitRow(PxStr.toPrincipal, split.principalPart, PxColors.Primary)
-                        HorizontalDivider(color = PxColors.Divider)
-                        if (leftAfter <= 0L) {
+                        Column {
+                            Text(PxStr.remainingPrincipalLabel, color = PxColors.TextMuted, fontSize = 11.sp)
                             Text(
-                                text = PxStr.willBePaidOff,
-                                color = PxColors.RunningGreen,
-                                fontSize = 12.sp,
-                                fontWeight = FontWeight.SemiBold
-                            )
-                        } else {
-                            DetailRow(
-                                label = PxStr.afterPayLeft,
-                                value = Formatters.formatRp(leftAfter),
-                                bold = true
+                                text = Formatters.formatRp(remPrincipal),
+                                color = PxColors.TextPrimary,
+                                fontSize = 13.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                fontFamily = PxFonts.Mono
                             )
                         }
                         if (remInterest > 0L) {
-                            Text(
-                                text = PxStr.interestFirstNote,
-                                color = PxColors.TextMuted,
-                                fontSize = 11.5.sp
-                            )
+                            Column(horizontalAlignment = Alignment.End) {
+                                Text(PxStr.remainingInterestLabel, color = PxColors.TextMuted, fontSize = 11.sp)
+                                Text(
+                                    text = Formatters.formatRp(remInterest),
+                                    color = PxColors.Warning,
+                                    fontSize = 13.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    fontFamily = PxFonts.Mono
+                                )
+                            }
                         }
                     }
                 }
             }
 
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                listOf("cash" to PxStr.methodCash, "bank_transfer" to PxStr.methodTransfer).forEach { (m, label) ->
-                    val selected = method == m
-                    Surface(
-                        modifier = Modifier
-                            .weight(1f)
-                            .clickable { method = m },
-                        shape = RoundedCornerShape(10.dp),
-                        color = if (selected) PxColors.Primary else PxColors.SurfaceElevated,
-                        border = BorderStroke(1.dp, if (selected) PxColors.Primary else PxColors.Border)
-                    ) {
-                        Text(
-                            text = label,
-                            color = if (selected) PxColors.OnPrimary else PxColors.TextSecondary,
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            textAlign = TextAlign.Center,
-                            modifier = Modifier.padding(vertical = 10.dp)
-                        )
-                    }
-                }
-            }
-
-            if (method == "bank_transfer") {
-                Text(
-                    text = PxStr.bankLabel,
-                    color = PxColors.TextMuted,
-                    fontSize = 11.5.sp,
-                    fontWeight = FontWeight.SemiBold
+            // Seksi 1: Nominal & Chip Cepat + Rincian Alokasi
+            SheetSectionCard(title = PxStr.paymentAmount) {
+                OutlinedTextField(
+                    value = amount,
+                    onValueChange = { amount = it.filter { ch -> ch.isDigit() } },
+                    placeholder = { Text("0", fontSize = 15.sp, color = PxColors.TextMuted) },
+                    singleLine = true,
+                    visualTransformation = ThousandSeparatorTransformation,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    colors = sheetFieldColors(),
+                    shape = RoundedCornerShape(10.dp),
+                    modifier = Modifier.fillMaxWidth()
                 )
+
                 Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .horizontalScroll(rememberScrollState()),
+                    modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
-                    banks.forEach { name ->
-                        val selected = bank == name
+                    listOf(25 to "25%", 50 to "50%", 75 to "75%", 100 to "100%").forEach { (pct, label) ->
+                        val target = (debt.remainingTotal * pct / 100L).coerceAtLeast(1L)
+                        val active = parsedAmount == target
                         Surface(
-                            modifier = Modifier.clickable { bank = name },
+                            modifier = Modifier
+                                .weight(1f)
+                                .clickable { amount = target.toString() },
                             shape = RoundedCornerShape(9.dp),
-                            color = if (selected) PxColors.Primary else PxColors.SurfaceElevated,
+                            color = if (active) PxColors.Primary else PxColors.Surface,
+                            border = BorderStroke(1.dp, if (active) PxColors.Primary else PxColors.Border)
+                        ) {
+                            Box(
+                                modifier = Modifier.padding(vertical = 8.dp),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text(
+                                    text = label,
+                                    color = if (active) PxColors.OnPrimary else PxColors.TextSecondary,
+                                    fontSize = 12.sp,
+                                    fontWeight = FontWeight.SemiBold
+                                )
+                            }
+                        }
+                    }
+                }
+
+                if (parsedAmount != null) {
+                    val split = Formatters.splitPayment(parsedAmount, remInterest, remPrincipal)
+                    val leftAfter = (debt.remainingTotal - parsedAmount).coerceAtLeast(0L)
+                    Surface(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(10.dp),
+                        color = PxColors.Surface,
+                        border = BorderStroke(1.dp, PxColors.Border)
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                            verticalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
+                            SplitRow(PxStr.toInterest, split.interestPart, PxColors.Warning)
+                            SplitRow(PxStr.toPrincipal, split.principalPart, PxColors.Primary)
+                            HorizontalDivider(color = PxColors.Divider)
+                            if (leftAfter <= 0L) {
+                                Text(
+                                    text = PxStr.willBePaidOff,
+                                    color = PxColors.RunningGreen,
+                                    fontSize = 12.sp,
+                                    fontWeight = FontWeight.SemiBold
+                                )
+                            } else {
+                                DetailRow(
+                                    label = PxStr.afterPayLeft,
+                                    value = Formatters.formatRp(leftAfter),
+                                    bold = true
+                                )
+                            }
+                            if (remInterest > 0L) {
+                                Text(
+                                    text = PxStr.interestFirstNote,
+                                    color = PxColors.TextMuted,
+                                    fontSize = 11.sp
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+
+            // Seksi 2: Metode Pembayaran & Bank
+            SheetSectionCard(title = PxStr.sectionMethod) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    listOf("cash" to PxStr.methodCash, "bank_transfer" to PxStr.methodTransfer).forEach { (m, label) ->
+                        val selected = method == m
+                        Surface(
+                            modifier = Modifier
+                                .weight(1f)
+                                .clickable { method = m },
+                            shape = RoundedCornerShape(10.dp),
+                            color = if (selected) PxColors.Primary else PxColors.Surface,
                             border = BorderStroke(1.dp, if (selected) PxColors.Primary else PxColors.Border)
                         ) {
-                            Text(
-                                text = name,
-                                color = if (selected) PxColors.OnPrimary else PxColors.TextSecondary,
-                                fontSize = 12.sp,
-                                fontWeight = FontWeight.Medium,
-                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
-                            )
+                            Box(
+                                modifier = Modifier.padding(vertical = 11.dp),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text(
+                                    text = label,
+                                    color = if (selected) PxColors.OnPrimary else PxColors.TextSecondary,
+                                    fontSize = 12.5.sp,
+                                    fontWeight = FontWeight.SemiBold
+                                )
+                            }
                         }
                     }
-                    QuickChip(PxStr.addBank) { showAddBank = !showAddBank }
                 }
 
-                if (showAddBank) {
+                if (method == "bank_transfer") {
                     Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalAlignment = Alignment.CenterVertically
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
-                        OutlinedTextField(
-                            value = newBank,
-                            onValueChange = { newBank = it },
-                            label = { Text(PxStr.bankNameHint) },
-                            singleLine = true,
-                            colors = sheetFieldColors(),
-                            shape = RoundedCornerShape(10.dp),
-                            modifier = Modifier.weight(1f)
-                        )
-                        Button(
-                            onClick = {
-                                val name = newBank.trim()
-                                if (name.isNotEmpty()) {
-                                    onAddBank(name)
-                                    bank = name
-                                    newBank = ""
-                                    showAddBank = false
-                                }
-                            },
-                            enabled = newBank.isNotBlank(),
-                            shape = RoundedCornerShape(10.dp),
-                            colors = ButtonDefaults.buttonColors(
-                                containerColor = PxColors.Primary,
-                                contentColor = PxColors.OnPrimary
+                        banks.forEach { name ->
+                            SheetChoiceChip(
+                                label = name,
+                                selected = bank == name,
+                                onClick = { bank = name }
                             )
+                        }
+                        SheetChoiceChip(
+                            label = "+ ${PxStr.addBank}",
+                            selected = showAddBank,
+                            onClick = { showAddBank = !showAddBank }
+                        )
+                    }
+
+                    if (showAddBank) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Text(PxStr.save, fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold)
+                            OutlinedTextField(
+                                value = newBank,
+                                onValueChange = { newBank = it },
+                                label = { Text(PxStr.bankNameHint) },
+                                singleLine = true,
+                                colors = sheetFieldColors(),
+                                shape = RoundedCornerShape(10.dp),
+                                modifier = Modifier.weight(1f)
+                            )
+                            Button(
+                                onClick = {
+                                    val name = newBank.trim()
+                                    if (name.isNotEmpty()) {
+                                        onAddBank(name)
+                                        bank = name
+                                        newBank = ""
+                                        showAddBank = false
+                                    }
+                                },
+                                enabled = newBank.isNotBlank(),
+                                shape = RoundedCornerShape(10.dp),
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = PxColors.Primary,
+                                    contentColor = PxColors.OnPrimary
+                                ),
+                                modifier = Modifier.height(50.dp)
+                            ) {
+                                Text(PxStr.save, fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold)
+                            }
                         }
                     }
                 }
             }
 
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                PxDateField(
-                    label = PxStr.paymentDate,
-                    value = date,
-                    onClick = { showDatePicker = true },
-                    modifier = Modifier.weight(1f)
-                )
-                QuickChip(PxStr.quickToday) { date = Formatters.todayIso() }
-            }
-
-            OutlinedTextField(
-                value = notes,
-                onValueChange = { notes = it },
-                label = { Text(PxStr.notes) },
-                singleLine = true,
-                colors = sheetFieldColors(),
-                shape = RoundedCornerShape(10.dp),
-                modifier = Modifier.fillMaxWidth()
-            )
-
-            Text(
-                text = PxStr.proofLabel,
-                color = PxColors.TextMuted,
-                fontSize = 11.5.sp,
-                fontWeight = FontWeight.SemiBold
-            )
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                OutlinedButton(
-                    onClick = {
-                        proofPicker.launch(
-                            PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
-                        )
-                    },
-                    shape = RoundedCornerShape(10.dp),
-                    border = BorderStroke(1.dp, PxColors.Border),
-                    modifier = Modifier.weight(1f)
+            // Seksi 3: Tanggal, Catatan & Bukti Transfer
+            SheetSectionCard(title = PxStr.sectionOther) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text(
-                        text = if (proofUri == null) PxStr.pickProof else PxStr.changeProof,
-                        color = PxColors.TextPrimary,
-                        fontSize = 12.5.sp
+                    PxDateField(
+                        label = PxStr.paymentDate,
+                        value = date,
+                        onClick = { showDatePicker = true },
+                        modifier = Modifier.weight(1f)
+                    )
+                    Surface(
+                        modifier = Modifier.clickable { date = Formatters.todayIso() },
+                        shape = RoundedCornerShape(10.dp),
+                        color = if (date == Formatters.todayIso()) PxColors.Primary else PxColors.Surface,
+                        border = BorderStroke(
+                            1.dp,
+                            if (date == Formatters.todayIso()) PxColors.Primary else PxColors.Border
+                        )
+                    ) {
+                        Text(
+                            text = PxStr.quickToday,
+                            color = if (date == Formatters.todayIso()) PxColors.OnPrimary else PxColors.TextSecondary,
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 14.dp)
+                        )
+                    }
+                }
+
+                OutlinedTextField(
+                    value = notes,
+                    onValueChange = { notes = it },
+                    label = { Text(PxStr.notes) },
+                    singleLine = true,
+                    colors = sheetFieldColors(),
+                    shape = RoundedCornerShape(10.dp),
+                    modifier = Modifier.fillMaxWidth()
+                )
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    OutlinedButton(
+                        onClick = {
+                            proofPicker.launch(
+                                PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
+                            )
+                        },
+                        shape = RoundedCornerShape(10.dp),
+                        border = BorderStroke(1.dp, PxColors.Border),
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(44.dp)
+                    ) {
+                        Text(
+                            text = if (proofUri == null) "${PxStr.proofLabel} · ${PxStr.pickProof}" else PxStr.changeProof,
+                            color = PxColors.TextPrimary,
+                            fontSize = 12.5.sp
+                        )
+                    }
+                    if (proofUri != null) {
+                        OutlinedButton(
+                            onClick = { proofUri = null },
+                            shape = RoundedCornerShape(10.dp),
+                            border = BorderStroke(1.dp, PxColors.Destructive.copy(alpha = 0.5f)),
+                            modifier = Modifier.height(44.dp)
+                        ) {
+                            Text(PxStr.delete, color = PxColors.Destructive, fontSize = 12.5.sp)
+                        }
+                    }
+                }
+                if (proofBitmap != null) {
+                    Image(
+                        bitmap = proofBitmap.asImageBitmap(),
+                        contentDescription = PxStr.proofLabel,
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(140.dp)
+                            .clip(RoundedCornerShape(10.dp))
                     )
                 }
-                if (proofUri != null) {
-                    OutlinedButton(
-                        onClick = { proofUri = null },
-                        shape = RoundedCornerShape(10.dp),
-                        border = BorderStroke(1.dp, PxColors.Destructive.copy(alpha = 0.5f)),
-                        modifier = Modifier.weight(1f)
-                    ) {
-                        Text(PxStr.delete, color = PxColors.Destructive, fontSize = 12.5.sp)
-                    }
-                }
-            }
-            if (proofBitmap != null) {
-                Image(
-                    bitmap = proofBitmap.asImageBitmap(),
-                    contentDescription = PxStr.proofLabel,
-                    contentScale = ContentScale.Crop,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(150.dp)
-                        .clip(RoundedCornerShape(10.dp))
-                )
             }
 
-            Spacer(modifier = Modifier.height(4.dp))
-
+            // Aksi utama: Simpan (penuh), lalu di bawahnya Lunasi Semua terpisah
             Button(
                 onClick = {
                     val amt = parsedAmount ?: return@Button
@@ -1167,16 +1290,18 @@ fun PaySheet(
                 ),
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(48.dp)
+                    .height(50.dp)
             ) {
-                Text(PxStr.save, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
+                Text(PxStr.save, fontWeight = FontWeight.SemiBold, fontSize = 14.5.sp)
             }
 
             if (parsedAmount == null) {
                 Text(
                     text = PxStr.errAmountRequired,
                     color = PxColors.TextMuted,
-                    fontSize = 11.5.sp
+                    fontSize = 12.sp,
+                    modifier = Modifier.fillMaxWidth(),
+                    textAlign = TextAlign.Center
                 )
             }
 
@@ -1199,7 +1324,7 @@ fun PaySheet(
                 border = BorderStroke(1.dp, PxColors.RunningGreen),
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(46.dp)
+                    .height(48.dp)
             ) {
                 Text(
                     text = "${PxStr.payFull} · ${Formatters.formatRp(debt.remainingTotal)}",
@@ -1209,7 +1334,7 @@ fun PaySheet(
                 )
             }
 
-            Spacer(modifier = Modifier.height(16.dp))
+            Spacer(modifier = Modifier.height(14.dp))
         }
     }
 }

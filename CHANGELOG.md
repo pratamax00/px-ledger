@@ -2,6 +2,11 @@
 
 Semua perubahan penting pada proyek ini dicatat di berkas ini.
 
+## [v0.6.1] — 2026-12-30
+
+- **Daftar Bank Dirampingkan:** Default bank untuk metode transfer kini hanya `SeaBank` dan `DANA` (bank lain tetap bisa ditambah lewat `+ Tambah Bank`).
+- **Layout Form Bayar & Tambah Hutang Dirapikan:** Input dikelompokkan dalam kartu per seksi (`Peminjam`, `Pinjaman & Bunga`, `Jadwal`, `Metode Pembayaran`, `Tanggal & Catatan`), tombol chip dibuat rata penuh selebar layar, kartu ringkasan sisa lebih rapi dengan angka besar.
+
 ## [v0.6.0] — 2026-12-30
 
 - **Nominal Cicilan Mulai Kosong:** Form cicilan tidak lagi terisi otomatis sebesar sisa hutang — pengguna mengetik sendiri atau pakai chip `25%` / `50%` / `75%` / `100%`.

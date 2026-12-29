@@ -17,9 +17,7 @@ data class LedgerPrefs(
 ) {
     companion object {
         const val CURRENT_SCHEMA_VERSION = 1
-        val DEFAULT_BANKS = listOf(
-            "BCA", "BRI", "BNI", "Mandiri", "BSI", "BJB", "DANA", "OVO", "GoPay", "ShopeePay"
-        )
+        val DEFAULT_BANKS = listOf("SeaBank", "DANA")
     }
 }
 
