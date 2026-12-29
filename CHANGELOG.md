@@ -2,6 +2,12 @@
 
 Semua perubahan penting pada proyek ini dicatat di berkas ini.
 
+## [v0.3.1] — 2026-12-30
+
+- **Paritas dengan Web GoBack:** Form cicilan kini punya chip cepat `25%` · `50%` · `75%` · `Lunasi Semua`, plus baris `Sisa setelah bayar` — atau penanda `Hutang ini akan langsung ditandai LUNAS` kalau nominal menutup seluruh sisa.
+- **Kartu Hutang Lebih Rapi:** Nominal dan tombol aksi dipisah baris supaya tidak berdesakan di layar sempit; tombol aksi rata kanan.
+- **Ringkasan Persentase:** Progress bar di kartu ringkasan menampilkan persentase terbayar di sisi kanan.
+
 ## [v0.3.0] — 2026-12-30
 
 - **Pemilih Tanggal:** Tanggal pinjam, jatuh tempo, dan tanggal cicilan kini dipilih lewat DatePicker Material 3 — tidak lagi diketik manual `YYYY-MM-DD`. Ada chip cepat `Hari ini`, `7 hari`, `14 hari`, `30 hari` untuk jatuh tempo.

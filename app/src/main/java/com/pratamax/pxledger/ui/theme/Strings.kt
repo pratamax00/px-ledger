@@ -91,7 +91,9 @@ data class PxStrings(
     val errAmountRequired: String,
     val pickCustomer: String,
     val newCustomer: String,
-    val interestLabel: String
+    val interestLabel: String,
+    val afterPayLeft: String,
+    val willBePaidOff: String
 )
 
 private val IdStrings = PxStrings(
@@ -178,7 +180,9 @@ private val IdStrings = PxStrings(
     errAmountRequired = "Nominal pokok belum diisi.",
     pickCustomer = "Pilih Pelanggan",
     newCustomer = "Pelanggan Baru",
-    interestLabel = "Bunga"
+    interestLabel = "Bunga",
+    afterPayLeft = "Sisa setelah bayar",
+    willBePaidOff = "Hutang ini akan langsung ditandai LUNAS"
 )
 
 private val EnStrings = PxStrings(
@@ -265,7 +269,9 @@ private val EnStrings = PxStrings(
     errAmountRequired = "Principal amount is still empty.",
     pickCustomer = "Pick Customer",
     newCustomer = "New Customer",
-    interestLabel = "Interest"
+    interestLabel = "Interest",
+    afterPayLeft = "Left after payment",
+    willBePaidOff = "This debt will be marked PAID right away"
 )
 
 private val ZhStrings = PxStrings(
@@ -352,7 +358,9 @@ private val ZhStrings = PxStrings(
     errAmountRequired = "本金金额尚未填写。",
     pickCustomer = "选择客户",
     newCustomer = "新客户",
-    interestLabel = "利息"
+    interestLabel = "利息",
+    afterPayLeft = "还款后剩余",
+    willBePaidOff = "这笔账单将直接标记为已结清"
 )
 
 val LocalPxStrings = staticCompositionLocalOf { IdStrings }

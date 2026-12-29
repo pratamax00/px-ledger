@@ -837,11 +837,26 @@ fun PaySheet(
                 modifier = Modifier.fillMaxWidth()
             )
 
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                listOf(25 to "25%", 50 to "50%", 75 to "75%", 100 to "100%").forEach { (pct, label) ->
+                    QuickChip(label) {
+                        val part = (debt.remainingTotal * pct / 100L).coerceAtLeast(1L)
+                        amount = part.toString()
+                    }
+                }
+            }
+
             val parsedAmount = Formatters.parsePositiveAmount(amount)
             val remInterest = Formatters.remainingInterest(debt)
             val remPrincipal = Formatters.remainingPrincipal(debt)
             if (parsedAmount != null) {
                 val split = Formatters.splitPayment(parsedAmount, remInterest, remPrincipal)
+                val leftAfter = (debt.remainingTotal - parsedAmount).coerceAtLeast(0L)
                 Surface(
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(10.dp),
@@ -855,16 +870,31 @@ fun PaySheet(
                         Text(
                             text = PxStr.payBreakdown,
                             color = PxColors.TextMuted,
-                            fontSize = 11.5.sp,
+                            fontSize = 12.sp,
                             fontWeight = FontWeight.SemiBold
                         )
                         SplitRow(PxStr.toInterest, split.interestPart, PxColors.Warning)
                         SplitRow(PxStr.toPrincipal, split.principalPart, PxColors.Primary)
+                        HorizontalDivider(color = PxColors.Divider)
+                        if (leftAfter <= 0L) {
+                            Text(
+                                text = PxStr.willBePaidOff,
+                                color = PxColors.RunningGreen,
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                        } else {
+                            DetailRow(
+                                label = PxStr.afterPayLeft,
+                                value = Formatters.formatRp(leftAfter),
+                                bold = true
+                            )
+                        }
                         if (remInterest > 0L) {
                             Text(
                                 text = PxStr.interestFirstNote,
                                 color = PxColors.TextMuted,
-                                fontSize = 11.sp
+                                fontSize = 11.5.sp
                             )
                         }
                     }

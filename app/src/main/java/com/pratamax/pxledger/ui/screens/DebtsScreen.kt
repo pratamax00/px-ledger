@@ -274,15 +274,28 @@ private fun SummaryCard(summary: SummaryDto) {
 
             Spacer(modifier = Modifier.height(10.dp))
 
-            LinearProgressIndicator(
-                progress = { ratio },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(6.dp)
-                    .clip(RoundedCornerShape(3.dp)),
-                color = PxColors.RunningGreen,
-                trackColor = PxColors.SurfaceElevated
-            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                LinearProgressIndicator(
+                    progress = { ratio },
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(6.dp)
+                        .clip(RoundedCornerShape(3.dp)),
+                    color = PxColors.RunningGreen,
+                    trackColor = PxColors.SurfaceElevated
+                )
+                Spacer(modifier = Modifier.width(8.dp))
+                Text(
+                    text = "${(ratio * 100).toInt()}%",
+                    color = PxColors.TextSecondary,
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    fontFamily = FontFamily.Monospace
+                )
+            }
 
             Spacer(modifier = Modifier.height(10.dp))
 
@@ -457,29 +470,28 @@ private fun DebtCard(
 
             Spacer(modifier = Modifier.height(10.dp))
 
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.Bottom
-            ) {
-                Column {
-                    Text(
-                        text = if (debt.status == "paid") PxStr.paidLabel else Formatters.formatRp(debt.remainingTotal),
-                        color = if (debt.status == "paid") PxColors.RunningGreen else PxColors.TextPrimary,
-                        fontSize = 18.sp,
-                        fontWeight = FontWeight.Bold,
-                        fontFamily = FontFamily.Monospace
-                    )
-                    Text(
-                        text = "${Formatters.formatRp(debt.paidTotal)} / ${Formatters.formatRp(debt.totalAmount)}",
-                        color = PxColors.TextMuted,
-                        fontSize = 12.sp,
-                        fontFamily = FontFamily.Monospace
-                    )
-                }
+            Column {
+                Text(
+                    text = if (debt.status == "paid") PxStr.paidLabel else Formatters.formatRp(debt.remainingTotal),
+                    color = if (debt.status == "paid") PxColors.RunningGreen else PxColors.TextPrimary,
+                    fontSize = 18.sp,
+                    fontWeight = FontWeight.Bold,
+                    fontFamily = FontFamily.Monospace
+                )
+                Text(
+                    text = "${Formatters.formatRp(debt.paidTotal)} / ${Formatters.formatRp(debt.totalAmount)}",
+                    color = PxColors.TextMuted,
+                    fontSize = 12.sp,
+                    fontFamily = FontFamily.Monospace
+                )
+            }
 
-                if (debt.status != "paid") {
-                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            if (debt.status != "paid") {
+                Spacer(modifier = Modifier.height(8.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.End)
+                ) {
                         if (debt.customerPhone.isNotBlank()) {
                             Surface(
                                 shape = RoundedCornerShape(9.dp),
@@ -534,7 +546,6 @@ private fun DebtCard(
                         }
                     }
                 }
-            }
 
             if (debt.paidTotal > 0L && debt.status != "paid") {
                 Spacer(modifier = Modifier.height(8.dp))
