@@ -1576,8 +1576,8 @@ fun ExtendDueSheet(
     }
 
     val extraRate = when (extraChoice) {
-        "5" -> 5.0
         "10" -> 10.0
+        "20" -> 20.0
         "custom" -> customExtra.toDoubleOrNull()?.coerceAtLeast(0.0) ?: 0.0
         else -> 0.0
     }
@@ -1665,8 +1665,8 @@ fun ExtendDueSheet(
                 ) {
                     listOf(
                         "0" to PxStr.interestNone,
-                        "5" to "+5%",
                         "10" to "+10%",
+                        "20" to "+20%",
                         "custom" to PxStr.interestCustom
                     ).forEach { (key, label) ->
                         val active = extraChoice == key

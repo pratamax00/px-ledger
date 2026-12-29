@@ -2,6 +2,10 @@
 
 Semua perubahan penting pada proyek ini dicatat di berkas ini.
 
+## [v0.9.1] — 2026-12-30
+
+- **Opsi Bunga Perpanjangan Tempo:** Pilihan preset di sheet `Perpanjang Tempo` kini `+10%` dan `+20%` (sebelumnya `+5%` dan `+10%`), tetap dihitung flat dari pokok.
+
 ## [v0.9.0] — 2026-12-30
 
 - **Tab Riwayat Transaksi di Navbar:** Tab baru `Riwayat` menampilkan seluruh cicilan dari semua hutang urut terbaru (tanggal bayar + nominal + porsi bunga/pokok + catatan); klik item langsung buka detail hutangnya.
