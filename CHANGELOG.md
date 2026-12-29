@@ -2,6 +2,13 @@
 
 Semua perubahan penting pada proyek ini dicatat di berkas ini.
 
+## [v0.5.0] — 2026-12-30
+
+- **Tombol Dipisah:** `Lunasi Semua` tidak lagi berdampingan dengan `Simpan` — Simpan jadi tombol utama selebar kartu, Lunasi Semua turun ke bawah garis pemisah dan menampilkan nominal sisa.
+- **Rincian Sisa di Form Cicilan:** Sebelum mengisi nominal, form menampilkan `Sisa Bunga` dan `Sisa Pokok`; setelah nominal diisi muncul porsi `Ke Bunga` / `Ke Pokok` dan `Sisa setelah bayar`.
+- **Rincian di Form Pinjaman Baru:** Kartu ringkasan menampilkan bunga (persen + nominal), `Total Kembali`, dan `Jatuh Tempo` lengkap dengan hitungan hari (`7 hari lagi` / `telat 2 hari`).
+- **Tanggal Cicilan Benar:** Field tanggal di form cicilan berlabel `Tanggal Bayar`, bukan lagi `Tanggal Pinjam`.
+
 ## [v0.4.0] — 2026-12-30
 
 - **Font Web di App:** Plus Jakarta Sans (teks) + JetBrains Mono (angka) dibundel di `res/font`, sama dengan web GoBack — tidak lagi pakai font sistem.

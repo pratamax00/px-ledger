@@ -595,6 +595,13 @@ fun DebtFormSheet(
             }
 
             if (amountVal != null) {
+                val dueDiff = Formatters.dueDiffDays(dueDate)
+                val dueCountdown = when {
+                    dueDiff == null -> null
+                    dueDiff == 0L -> PxStr.dueToday
+                    dueDiff > 0L -> PxStr.dueInDays.replace("%d", dueDiff.toString())
+                    else -> PxStr.dueOverdue.replace("%d", (-dueDiff).toString())
+                }
                 Surface(
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(10.dp),
@@ -606,13 +613,21 @@ fun DebtFormSheet(
                         verticalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
                         if (interestVal > 0L) {
-                            SplitRow(PxStr.interestLabel, interestVal, PxColors.Warning)
+                            val rateLabel = if (rateVal % 1.0 == 0.0) rateVal.toLong().toString() else rateVal.toString()
+                            SplitRow("${PxStr.interestLabel} ($rateLabel%)", interestVal, PxColors.Warning)
                         }
                         DetailRow(
                             label = PxStr.totalReturn,
                             value = Formatters.formatRp(totalVal),
                             bold = true
                         )
+                        if (dueCountdown != null) {
+                            HorizontalDivider(color = PxColors.Divider)
+                            DetailRow(
+                                label = PxStr.dueDate,
+                                value = "${Formatters.formatDateId(dueDate)} · $dueCountdown"
+                            )
+                        }
                     }
                 }
             }
@@ -872,6 +887,11 @@ fun PaySheet(
                             fontSize = 12.sp,
                             fontWeight = FontWeight.SemiBold
                         )
+                        if (remInterest > 0L) {
+                            DetailRow(PxStr.remainingInterestLabel, Formatters.formatRp(remInterest))
+                        }
+                        DetailRow(PxStr.remainingPrincipalLabel, Formatters.formatRp(remPrincipal))
+                        HorizontalDivider(color = PxColors.Divider)
                         SplitRow(PxStr.toInterest, split.interestPart, PxColors.Warning)
                         SplitRow(PxStr.toPrincipal, split.principalPart, PxColors.Primary)
                         HorizontalDivider(color = PxColors.Divider)
@@ -932,7 +952,7 @@ fun PaySheet(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 PxDateField(
-                    label = PxStr.transactionDate,
+                    label = PxStr.paymentDate,
                     value = date,
                     onClick = { showDatePicker = true },
                     modifier = Modifier.weight(1f)
@@ -950,56 +970,66 @@ fun PaySheet(
                 modifier = Modifier.fillMaxWidth()
             )
 
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            Button(
+                onClick = {
+                    val amt = parsedAmount ?: return@Button
+                    onSubmit(
+                        CreatePaymentRequest(
+                            amount = amt,
+                            payFull = false,
+                            paymentDate = date.trim().ifBlank { null },
+                            paymentMethod = method,
+                            notes = notes.trim()
+                        )
+                    )
+                },
+                enabled = !isBusy && parsedAmount != null,
+                shape = RoundedCornerShape(12.dp),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = PxColors.Primary,
+                    contentColor = PxColors.OnPrimary
+                ),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(48.dp)
             ) {
-                OutlinedButton(
-                    onClick = {
-                        onSubmit(
-                            CreatePaymentRequest(
-                                payFull = true,
-                                paymentDate = date.trim().ifBlank { null },
-                                paymentMethod = method,
-                                notes = notes.trim()
-                            )
-                        )
-                    },
-                    enabled = !isBusy,
-                    shape = RoundedCornerShape(10.dp),
-                    border = BorderStroke(1.dp, PxColors.RunningGreen),
-                    modifier = Modifier
-                        .weight(1f)
-                        .height(46.dp)
-                ) {
-                    Text(PxStr.payFull, color = PxColors.RunningGreen, fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold)
-                }
+                Text(PxStr.save, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
+            }
 
-                Button(
-                    onClick = {
-                        val amt = parsedAmount ?: return@Button
-                        onSubmit(
-                            CreatePaymentRequest(
-                                amount = amt,
-                                payFull = false,
-                                paymentDate = date.trim().ifBlank { null },
-                                paymentMethod = method,
-                                notes = notes.trim()
-                            )
+            if (parsedAmount == null) {
+                Text(
+                    text = PxStr.errAmountRequired,
+                    color = PxColors.TextMuted,
+                    fontSize = 11.5.sp
+                )
+            }
+
+            HorizontalDivider(color = PxColors.Divider)
+
+            OutlinedButton(
+                onClick = {
+                    onSubmit(
+                        CreatePaymentRequest(
+                            payFull = true,
+                            paymentDate = date.trim().ifBlank { null },
+                            paymentMethod = method,
+                            notes = notes.trim()
                         )
-                    },
-                    enabled = !isBusy && parsedAmount != null,
-                    shape = RoundedCornerShape(10.dp),
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = PxColors.Primary,
-                        contentColor = PxColors.OnPrimary
-                    ),
-                    modifier = Modifier
-                        .weight(1f)
-                        .height(46.dp)
-                ) {
-                    Text(PxStr.save, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
-                }
+                    )
+                },
+                enabled = !isBusy,
+                shape = RoundedCornerShape(12.dp),
+                border = BorderStroke(1.dp, PxColors.RunningGreen),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(46.dp)
+            ) {
+                Text(
+                    text = "${PxStr.payFull} · ${Formatters.formatRp(debt.remainingTotal)}",
+                    color = PxColors.RunningGreen,
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.SemiBold
+                )
             }
 
             Spacer(modifier = Modifier.height(16.dp))

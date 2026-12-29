@@ -93,7 +93,11 @@ data class PxStrings(
     val newCustomer: String,
     val interestLabel: String,
     val afterPayLeft: String,
-    val willBePaidOff: String
+    val willBePaidOff: String,
+    val paymentDate: String,
+    val dueToday: String,
+    val dueInDays: String,
+    val dueOverdue: String
 )
 
 private val IdStrings = PxStrings(
@@ -182,7 +186,11 @@ private val IdStrings = PxStrings(
     newCustomer = "Pelanggan Baru",
     interestLabel = "Bunga",
     afterPayLeft = "Sisa setelah bayar",
-    willBePaidOff = "Hutang ini akan langsung ditandai LUNAS"
+    willBePaidOff = "Hutang ini akan langsung ditandai LUNAS",
+    paymentDate = "Tanggal Bayar",
+    dueToday = "Hari ini",
+    dueInDays = "%d hari lagi",
+    dueOverdue = "telat %d hari"
 )
 
 private val EnStrings = PxStrings(
@@ -271,7 +279,11 @@ private val EnStrings = PxStrings(
     newCustomer = "New Customer",
     interestLabel = "Interest",
     afterPayLeft = "Left after payment",
-    willBePaidOff = "This debt will be marked PAID right away"
+    willBePaidOff = "This debt will be marked PAID right away",
+    paymentDate = "Payment Date",
+    dueToday = "Today",
+    dueInDays = "in %d days",
+    dueOverdue = "%d days late"
 )
 
 val LocalPxStrings = staticCompositionLocalOf { IdStrings }
