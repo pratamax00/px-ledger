@@ -1686,8 +1686,7 @@ fun ExtendDueSheet(
                         val bungaTag = if (extraInterestRp > 0L) " +bunga ${Formatters.formatRp(extraInterestRp)}" else ""
                         val tag = "[Perpanjang -> ${Formatters.formatDateId(newDue)}$bungaTag]" +
                             if (r.isNotEmpty()) " $r" else ""
-                        if (debt.notes.isBlank()) tag else "${debt.notes}
-$tag"
+                        if (debt.notes.isBlank()) tag else "${debt.notes}\n$tag"
                     }
                     onSubmit(newDue, newType, combinedRate, noteLine)
                 },
