@@ -68,6 +68,7 @@ import com.pratamax.pxledger.data.GoBackApiClient
 import com.pratamax.pxledger.data.LedgerPrefsStore
 import com.pratamax.pxledger.data.PaymentDto
 import com.pratamax.pxledger.data.ProofStore
+import com.pratamax.pxledger.data.UpdateDebtRequest
 import com.pratamax.pxledger.ui.components.CustomerEditSheet
 import com.pratamax.pxledger.ui.components.DebtDetailSheet
 import com.pratamax.pxledger.ui.components.DebtFormSheet

@@ -1599,8 +1599,7 @@ fun ExtendDueSheet(
                     val noteLine = reason.trim().let { r ->
                         val tag = "[Perpanjang → ${Formatters.formatDateId(newDue)}]" +
                             if (r.isNotEmpty()) " $r" else ""
-                        if (debt.notes.isBlank()) tag else "${debt.notes}
-$tag"
+                        if (debt.notes.isBlank()) tag else "${debt.notes}\n$tag"
                     }
                     onSubmit(newDue, noteLine)
                 },
