@@ -3,6 +3,18 @@ package com.pratamax.pxledger.ui
 import android.content.Intent
 import android.net.Uri
 import androidx.compose.foundation.background
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.Crossfade
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.foundation.border
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.material3.FloatingActionButtonDefaults
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -17,9 +29,6 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FloatingActionButton
@@ -256,7 +265,7 @@ fun PxLedgerApp(
                                     }
                                     IconButton(onClick = { reloadDashboard() }) {
                                         Icon(
-                                            imageVector = Icons.Filled.Refresh,
+                                            imageVector = PxIcons.Refresh,
                                             contentDescription = strings.refresh,
                                             tint = PxColors.TextSecondary
                                         )
@@ -287,14 +296,44 @@ fun PxLedgerApp(
                             }
                         },
                         floatingActionButton = {
-                            if (activeTab == LedgerTab.DEBTS) {
+                            AnimatedVisibility(
+                                visible = activeTab == LedgerTab.DEBTS,
+                                enter = scaleIn() + fadeIn(),
+                                exit = scaleOut() + fadeOut()
+                            ) {
+                                val fabInteraction = remember { MutableInteractionSource() }
+                                val fabPressed by fabInteraction.collectIsPressedAsState()
+                                val fabScale by animateFloatAsState(
+                                    targetValue = if (fabPressed) 0.9f else 1f,
+                                    label = "fabScale"
+                                )
                                 FloatingActionButton(
                                     onClick = { showCreateDebt = true },
                                     containerColor = PxColors.Primary,
                                     contentColor = PxColors.OnPrimary,
-                                    shape = RoundedCornerShape(16.dp)
+                                    elevation = FloatingActionButtonDefaults.elevation(
+                                        defaultElevation = 10.dp,
+                                        pressedElevation = 14.dp
+                                    ),
+                                    interactionSource = fabInteraction,
+                                    shape = RoundedCornerShape(20.dp),
+                                    modifier = Modifier
+                                        .size(64.dp)
+                                        .graphicsLayer {
+                                            scaleX = fabScale
+                                            scaleY = fabScale
+                                        }
+                                        .border(
+                                            width = 2.dp,
+                                            color = PxColors.Background,
+                                            shape = RoundedCornerShape(20.dp)
+                                        )
                                 ) {
-                                    Icon(Icons.Filled.Add, contentDescription = strings.addDebt)
+                                    Icon(
+                                        imageVector = PxIcons.Plus,
+                                        contentDescription = strings.addDebt,
+                                        modifier = Modifier.size(28.dp)
+                                    )
                                 }
                             }
                         },
@@ -327,7 +366,7 @@ fun PxLedgerApp(
                                 NavigationBarItem(
                                     selected = activeTab == LedgerTab.SETTINGS,
                                     onClick = { activeTab = LedgerTab.SETTINGS },
-                                    icon = { Icon(Icons.Filled.Settings, contentDescription = strings.navSettings) },
+                                    icon = { Icon(PxIcons.Settings, contentDescription = strings.navSettings) },
                                     label = { Text(strings.navSettings, fontSize = 11.5.sp) },
                                     colors = navColors
                                 )
@@ -339,98 +378,103 @@ fun PxLedgerApp(
                                 .fillMaxSize()
                                 .padding(innerPadding)
                         ) {
-                            when (activeTab) {
-                                LedgerTab.DEBTS -> DebtsScreen(
-                                    dashboard = dashboard,
-                                    onOpenDetail = { detailDebtId = it.id },
-                                    onQuickPay = { payingDebt = it },
-                                    onRemindWa = { debt ->
-                                        val waUrl = Formatters.buildWaReminderUrl(debt)
-                                        if (waUrl != null) {
-                                            runCatching {
-                                                context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(waUrl)))
-                                            }.onFailure { showSnack("Tidak dapat membuka WhatsApp.") }
-                                        }
-                                    }
-                                )
-                                LedgerTab.PEOPLE -> PeopleScreen(
-                                    customers = dashboard?.customers.orEmpty(),
-                                    onEditCustomer = { editingCustomer = it }
-                                )
-                                LedgerTab.SETTINGS -> SettingsScreen(
-                                    themeMode = prefs.themeMode,
-                                    language = prefs.language,
-                                    username = prefs.username,
-                                    serverUrl = apiClient.baseUrl,
-                                    dueSoonDays = dashboard?.summary?.dueSoonDays ?: 3,
-                                    onSelectTheme = { mode ->
-                                        prefs = prefs.copy(themeMode = mode)
-                                        prefsStore.save(prefs)
-                                    },
-                                    onSelectLanguage = { lang ->
-                                        prefs = prefs.copy(language = lang)
-                                        prefsStore.save(prefs)
-                                    },
-                                    onSaveDueSoonDays = { days ->
-                                        scope.launch {
-                                            isMutating = true
-                                            apiClient.updateSettings(prefs.sessionToken, days)
-                                                .onSuccess {
-                                                    showSnack("Pengaturan disimpan.")
-                                                    reloadDashboard()
-                                                }
-                                                .onFailure { handleApiFailure(it) }
-                                            isMutating = false
-                                        }
-                                    },
-                                    onExportCsv = {
-                                        scope.launch {
-                                            val file = File(File(context.cacheDir, "exports"), "goback-catatan-hutang.csv")
-                                            apiClient.downloadExportCsv(prefs.sessionToken, file)
-                                                .onSuccess { saved ->
-                                                    val uri = FileProvider.getUriForFile(
-                                                        context,
-                                                        "${context.packageName}.fileprovider",
-                                                        saved
-                                                    )
-                                                    val shareIntent = Intent(Intent.ACTION_SEND).apply {
-                                                        type = "text/csv"
-                                                        putExtra(Intent.EXTRA_STREAM, uri)
-                                                        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                                                    }
-                                                    context.startActivity(Intent.createChooser(shareIntent, strings.settingsExportCsv))
-                                                }
-                                                .onFailure { handleApiFailure(it) }
-                                        }
-                                    },
-                                    onCheckUpdate = {
-                                        scope.launch {
-                                            updater.checkLatestRelease()
-                                                .onSuccess { rel ->
-                                                    if (rel.isNewerThanCurrent) {
-                                                        availableRelease = rel
-                                                        showUpdateBanner = true
-                                                        activeTab = LedgerTab.DEBTS
-                                                        showSnack("${strings.updateAvailable} ${rel.tagName}")
-                                                    } else {
-                                                        showSnack(strings.updateUpToDate)
-                                                    }
-                                                }
-                                                .onFailure { showSnack(it.message ?: "Gagal memeriksa pembaruan.") }
-                                        }
-                                    },
-                                    onLogout = {
-                                        scope.launch {
-                                            val tok = prefs.sessionToken
-                                            if (tok.isNotBlank()) {
-                                                apiClient.logout(tok)
+                            Crossfade(
+                                targetState = activeTab,
+                                label = "tabContent"
+                            ) { tab ->
+                                when (tab) {
+                                    LedgerTab.DEBTS -> DebtsScreen(
+                                        dashboard = dashboard,
+                                        onOpenDetail = { detailDebtId = it.id },
+                                        onQuickPay = { payingDebt = it },
+                                        onRemindWa = { debt ->
+                                            val waUrl = Formatters.buildWaReminderUrl(debt)
+                                            if (waUrl != null) {
+                                                runCatching {
+                                                    context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(waUrl)))
+                                                }.onFailure { showSnack("Tidak dapat membuka WhatsApp.") }
                                             }
-                                            prefs = prefsStore.clearSession()
-                                            dashboard = null
-                                            isAuthed = false
                                         }
-                                    }
-                                )
+                                    )
+                                    LedgerTab.PEOPLE -> PeopleScreen(
+                                        customers = dashboard?.customers.orEmpty(),
+                                        onEditCustomer = { editingCustomer = it }
+                                    )
+                                    LedgerTab.SETTINGS -> SettingsScreen(
+                                        themeMode = prefs.themeMode,
+                                        language = prefs.language,
+                                        username = prefs.username,
+                                        serverUrl = apiClient.baseUrl,
+                                        dueSoonDays = dashboard?.summary?.dueSoonDays ?: 3,
+                                        onSelectTheme = { mode ->
+                                            prefs = prefs.copy(themeMode = mode)
+                                            prefsStore.save(prefs)
+                                        },
+                                        onSelectLanguage = { lang ->
+                                            prefs = prefs.copy(language = lang)
+                                            prefsStore.save(prefs)
+                                        },
+                                        onSaveDueSoonDays = { days ->
+                                            scope.launch {
+                                                isMutating = true
+                                                apiClient.updateSettings(prefs.sessionToken, days)
+                                                    .onSuccess {
+                                                        showSnack("Pengaturan disimpan.")
+                                                        reloadDashboard()
+                                                    }
+                                                    .onFailure { handleApiFailure(it) }
+                                                isMutating = false
+                                            }
+                                        },
+                                        onExportCsv = {
+                                            scope.launch {
+                                                val file = File(File(context.cacheDir, "exports"), "goback-catatan-hutang.csv")
+                                                apiClient.downloadExportCsv(prefs.sessionToken, file)
+                                                    .onSuccess { saved ->
+                                                        val uri = FileProvider.getUriForFile(
+                                                            context,
+                                                            "${context.packageName}.fileprovider",
+                                                            saved
+                                                        )
+                                                        val shareIntent = Intent(Intent.ACTION_SEND).apply {
+                                                            type = "text/csv"
+                                                            putExtra(Intent.EXTRA_STREAM, uri)
+                                                            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                                                        }
+                                                        context.startActivity(Intent.createChooser(shareIntent, strings.settingsExportCsv))
+                                                    }
+                                                    .onFailure { handleApiFailure(it) }
+                                            }
+                                        },
+                                        onCheckUpdate = {
+                                            scope.launch {
+                                                updater.checkLatestRelease()
+                                                    .onSuccess { rel ->
+                                                        if (rel.isNewerThanCurrent) {
+                                                            availableRelease = rel
+                                                            showUpdateBanner = true
+                                                            activeTab = LedgerTab.DEBTS
+                                                            showSnack("${strings.updateAvailable} ${rel.tagName}")
+                                                        } else {
+                                                            showSnack(strings.updateUpToDate)
+                                                        }
+                                                    }
+                                                    .onFailure { showSnack(it.message ?: "Gagal memeriksa pembaruan.") }
+                                            }
+                                        },
+                                        onLogout = {
+                                            scope.launch {
+                                                val tok = prefs.sessionToken
+                                                if (tok.isNotBlank()) {
+                                                    apiClient.logout(tok)
+                                                }
+                                                prefs = prefsStore.clearSession()
+                                                dashboard = null
+                                                isAuthed = false
+                                            }
+                                        }
+                                    )
+                                }
                             }
                         }
                     }

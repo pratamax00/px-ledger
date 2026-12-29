@@ -2,6 +2,16 @@
 
 Semua perubahan penting pada proyek ini dicatat di berkas ini.
 
+## [v0.4.0] — 2026-12-30
+
+- **Font Web di App:** Plus Jakarta Sans (teks) + JetBrains Mono (angka) dibundel di `res/font`, sama dengan web GoBack — tidak lagi pakai font sistem.
+- **Ikon Seragam:** Semua ikon satu gaya stroke 24x24 di `PxIcons` (Plus, Edit, Trash, Search, Close, Refresh, Settings baru); `Icons.Filled.*` dihapus dari layar.
+- **FAB Lebih Menonjol:** Tombol tambah dibesarkan ke 64dp dengan elevasi, cincin pemisah, dan animasi tekan; muncul/hilang dengan skala.
+- **Animasi:** Kartu hutang pakai `animateItem()`, progress bar & chip beranimasi, transisi antar tab pakai `Crossfade`.
+- **Ringkasan Interaktif:** Pil `Aktif` / `Telat` / `Segera` bisa ditekan untuk memfilter daftar.
+- **Filter Baru:** `Telat` (lewat jatuh tempo) dan `Segera` (dalam rentang `due_soon_days`) dipisah.
+- **Bahasa Mandarin Dihapus:** Tinggal `id` dan `en`.
+
 ## [v0.3.1] — 2026-12-30
 
 - **Paritas dengan Web GoBack:** Form cicilan kini punya chip cepat `25%` · `50%` · `75%` · `Lunasi Semua`, plus baris `Sisa setelah bayar` — atau penanda `Hutang ini akan langsung ditandai LUNAS` kalau nominal menutup seluruh sisa.

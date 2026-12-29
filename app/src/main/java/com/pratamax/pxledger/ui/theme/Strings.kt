@@ -274,95 +274,6 @@ private val EnStrings = PxStrings(
     willBePaidOff = "This debt will be marked PAID right away"
 )
 
-private val ZhStrings = PxStrings(
-    appTitle = "PX-Ledger",
-    appSubtitle = "个人借贷与收款账本",
-    navDebts = "账单",
-    navPeople = "客户",
-    navSettings = "设置",
-    loginTitle = "登录 PX-Ledger",
-    loginSubtitle = "直连 GoBack 服务器",
-    serverLabel = "当前服务器",
-    usernameLabel = "用户名",
-    passwordLabel = "密码",
-    signIn = "登录",
-    signingIn = "正在登录...",
-    remainingTitle = "未结清总额",
-    paidLabel = "已收回",
-    lentLabel = "总借出",
-    activeLabel = "进行中",
-    overdueLabel = "已逾期",
-    dueSoonLabel = "即将到期",
-    filterActive = "进行中",
-    filterUrgent = "紧急",
-    filterPaid = "已结清",
-    filterAll = "全部",
-    sortDue = "到期日",
-    sortAmount = "金额",
-    sortRecent = "最新",
-    searchDebtsHint = "搜索借款人、编号、备注...",
-    searchPeopleHint = "搜索姓名或手机号...",
-    addDebt = "新增账单",
-    editDebt = "编辑账单",
-    recordPayment = "记录还款",
-    payFull = "全部结清",
-    remindWa = "WhatsApp 提醒",
-    delete = "删除",
-    save = "保存",
-    cancel = "取消",
-    refresh = "刷新",
-    emptyDebts = "暂无符合条件的账单。",
-    emptyPeople = "暂无客户记录。",
-    customerName = "借款人姓名",
-    customerPhone = "电话 / WhatsApp",
-    principalAmount = "本金金额 (Rp)",
-    interestNone = "无附加费",
-    interestFlat = "固定比例 (%)",
-    interestRate = "比例 (%)",
-    interestSelect = "选择利率",
-    interestCustom = "其他",
-    transactionDate = "借款日期",
-    dueDate = "到期日期",
-    notes = "备注",
-    paymentAmount = "还款金额 (Rp)",
-    paymentMethod = "还款方式",
-    methodCash = "现金",
-    methodTransfer = "转账",
-    paymentHistory = "还款记录",
-    noPaymentsYet = "暂无还款记录。",
-    settingsTheme = "主题外观",
-    settingsLanguage = "语言",
-    settingsDueSoon = "到期提醒天数",
-    settingsDueSoonDesc = "在到期前指定天数内标记为即将到期。",
-    settingsExportCsv = "导出 CSV",
-    settingsCheckUpdate = "检查更新",
-    settingsServer = "GoBack 服务器",
-    settingsLogout = "退出登录",
-    updateAvailable = "发现新版本",
-    updateDownload = "下载并安装",
-    updateUpToDate = "已是最新版本",
-    confirmDeleteDebt = "确定删除该账单及全部还款记录？",
-    confirmDeletePayment = "确定删除这条还款记录？",
-    payBreakdown = "还款明细",
-    toInterest = "计入利息",
-    toPrincipal = "计入本金",
-    remainingInterestLabel = "剩余利息",
-    remainingPrincipalLabel = "剩余本金",
-    interestFirstNote = "先结清利息，余额再冲减本金。",
-    quickToday = "今天",
-    quickDays7 = "7 天",
-    quickDays14 = "14 天",
-    quickDays30 = "30 天",
-    totalReturn = "应还总额",
-    errNameRequired = "借款人姓名尚未填写。",
-    errAmountRequired = "本金金额尚未填写。",
-    pickCustomer = "选择客户",
-    newCustomer = "新客户",
-    interestLabel = "利息",
-    afterPayLeft = "还款后剩余",
-    willBePaidOff = "这笔账单将直接标记为已结清"
-)
-
 val LocalPxStrings = staticCompositionLocalOf { IdStrings }
 
 val PxStr: PxStrings
@@ -372,10 +283,6 @@ val PxStr: PxStrings
 
 @Composable
 fun ProvidePxStrings(language: String, content: @Composable () -> Unit) {
-    val strings = when (language.lowercase()) {
-        "en" -> EnStrings
-        "zh" -> ZhStrings
-        else -> IdStrings
-    }
+    val strings = if (language.lowercase() == "en") EnStrings else IdStrings
     CompositionLocalProvider(LocalPxStrings provides strings, content = content)
 }

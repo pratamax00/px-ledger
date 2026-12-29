@@ -19,8 +19,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material3.Button
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
@@ -65,6 +63,7 @@ import com.pratamax.pxledger.data.PaymentDto
 import com.pratamax.pxledger.data.UpdateCustomerRequest
 import com.pratamax.pxledger.data.UpdateDebtRequest
 import com.pratamax.pxledger.ui.theme.PxColors
+import com.pratamax.pxledger.ui.theme.PxFonts
 import com.pratamax.pxledger.ui.theme.PxStr
 
 private val ThousandSeparatorTransformation = VisualTransformation { text ->
@@ -146,14 +145,14 @@ fun DebtDetailSheet(
                         text = "${debt.number} · ${debt.customerPhone.ifBlank { "—" }}",
                         color = PxColors.TextMuted,
                         fontSize = 12.sp,
-                        fontFamily = FontFamily.Monospace
+                        fontFamily = PxFonts.Mono
                     )
                 }
                 IconButton(onClick = onEdit) {
-                    Icon(Icons.Filled.Edit, contentDescription = PxStr.editDebt, tint = PxColors.TextSecondary)
+                    Icon(PxIcons.Edit, contentDescription = PxStr.editDebt, tint = PxColors.TextSecondary)
                 }
                 IconButton(onClick = onDeleteDebt) {
-                    Icon(Icons.Filled.Delete, contentDescription = PxStr.delete, tint = PxColors.Destructive)
+                    Icon(PxIcons.Trash, contentDescription = PxStr.delete, tint = PxColors.Destructive)
                 }
             }
 
@@ -265,7 +264,7 @@ fun DebtDetailSheet(
                                         color = PxColors.RunningGreen,
                                         fontWeight = FontWeight.Bold,
                                         fontSize = 14.sp,
-                                        fontFamily = FontFamily.Monospace
+                                        fontFamily = PxFonts.Mono
                                     )
                                     Text(
                                         text = "${Formatters.formatDateId(payment.paymentDate)} · ${
@@ -288,7 +287,7 @@ fun DebtDetailSheet(
                                 }
                                 IconButton(onClick = { onDeletePayment(payment) }) {
                                     Icon(
-                                        imageVector = Icons.Filled.Delete,
+                                        imageVector = PxIcons.Trash,
                                         contentDescription = PxStr.delete,
                                         tint = PxColors.Destructive,
                                         modifier = Modifier.size(18.dp)
@@ -318,7 +317,7 @@ private fun DetailRow(label: String, value: String, bold: Boolean = false) {
             color = PxColors.TextPrimary,
             fontSize = if (bold) 13.5.sp else 12.5.sp,
             fontWeight = if (bold) FontWeight.Bold else FontWeight.Medium,
-            fontFamily = if (value.startsWith("Rp")) FontFamily.Monospace else FontFamily.Default
+            fontFamily = if (value.startsWith("Rp")) PxFonts.Mono else FontFamily.Default
         )
     }
 }
@@ -337,7 +336,7 @@ private fun SplitRow(label: String, amount: Long, color: Color) {
             color = if (amount > 0L) color else PxColors.TextMuted,
             fontSize = 12.5.sp,
             fontWeight = FontWeight.SemiBold,
-            fontFamily = FontFamily.Monospace
+            fontFamily = PxFonts.Mono
         )
     }
 }

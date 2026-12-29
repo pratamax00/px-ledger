@@ -8,7 +8,7 @@ Aplikasi Android keluarga **PX Product** untuk pengelolaan catatan hutang, piuta
 - **Manajemen Hutang & Cicilan**: ringkasan sisa piutang, filter status (`Aktif`, `Mendesak`, `Lunas`, `Semua`), pengurutan (`Jatuh Tempo`, `Nominal`, `Terbaru`), pencarian cepat, tambah/ubah/hapus hutang, serta catat/hapus cicilan (parsial maupun pelunasan penuh).
 - **Manajemen Pelanggan & Tagih WhatsApp**: daftar pelanggan dengan agregat aktif/lunas, ubah kontak, dan tombol pengingat langsung ke `wa.me`.
 - **Ekspor CSV**: unduh dan bagikan laporan `goback-catatan-hutang.csv` langsung dari server.
-- **Standar PX Suite**: 4 tema live (`AMOLED` default `#000000`, `DARK`, `LIGHT`, `SYSTEM`), 3 bahasa live (`id`, `en`, `zh`), refresh rate 120Hz/144Hz senyap, logo 1:1 `PX LEDGER`, dan In-App GitHub Updater.
+- **Standar PX Suite**: 4 tema live (`AMOLED` default `#000000`, `DARK`, `LIGHT`, `SYSTEM`), 2 bahasa live (`id`, `en`), refresh rate 120Hz/144Hz senyap, logo 1:1 `PX LEDGER`, dan In-App GitHub Updater.
 
 ## Cara Pasang & Build
 

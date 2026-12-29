@@ -2,6 +2,12 @@ package com.pratamax.pxledger.ui.screens
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -21,8 +27,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Clear
-import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
@@ -51,9 +55,10 @@ import com.pratamax.pxledger.data.DebtDto
 import com.pratamax.pxledger.data.SummaryDto
 import com.pratamax.pxledger.ui.components.PxIcons
 import com.pratamax.pxledger.ui.theme.PxColors
+import com.pratamax.pxledger.ui.theme.PxFonts
 import com.pratamax.pxledger.ui.theme.PxStr
 
-enum class DebtFilter { ACTIVE, URGENT, PAID, ALL }
+enum class DebtFilter { ACTIVE, OVERDUE, SOON, PAID, ALL }
 enum class DebtSort { DUE, AMOUNT, RECENT }
 
 @Composable
@@ -77,11 +82,15 @@ fun DebtsScreen(
         val byStatus = all.filter { d ->
             when (filter) {
                 DebtFilter.ACTIVE -> d.status != "paid"
-                DebtFilter.URGENT -> {
+                DebtFilter.OVERDUE -> {
+                    if (d.status == "paid") false
+                    else (Formatters.dueDiffDays(d.dueDate) ?: 0L) < 0L
+                }
+                DebtFilter.SOON -> {
                     if (d.status == "paid") false
                     else {
                         val diff = Formatters.dueDiffDays(d.dueDate)
-                        diff != null && diff <= dueSoonDays
+                        diff != null && diff >= 0L && diff <= dueSoonDays
                     }
                 }
                 DebtFilter.PAID -> d.status == "paid"
@@ -114,7 +123,13 @@ fun DebtsScreen(
     ) {
         if (summary != null) {
             item(key = "summary") {
-                SummaryCard(summary = summary)
+                SummaryCard(
+                    summary = summary,
+                    filter = filter,
+                    onSelectFilter = { next ->
+                        filter = if (filter == next) DebtFilter.ACTIVE else next
+                    }
+                )
             }
         }
 
@@ -127,7 +142,7 @@ fun DebtsScreen(
                     singleLine = true,
                     leadingIcon = {
                         Icon(
-                            imageVector = Icons.Filled.Search,
+                            imageVector = PxIcons.Search,
                             contentDescription = null,
                             tint = PxColors.TextMuted,
                             modifier = Modifier.size(18.dp)
@@ -137,7 +152,7 @@ fun DebtsScreen(
                         if (query.isNotEmpty()) {
                             IconButton(onClick = { query = "" }) {
                                 Icon(
-                                    imageVector = Icons.Filled.Clear,
+                                    imageVector = PxIcons.Close,
                                     contentDescription = null,
                                     tint = PxColors.TextMuted,
                                     modifier = Modifier.size(16.dp)
@@ -169,7 +184,8 @@ fun DebtsScreen(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         FilterChipItem(PxStr.filterActive, filter == DebtFilter.ACTIVE) { filter = DebtFilter.ACTIVE }
-                        FilterChipItem(PxStr.filterUrgent, filter == DebtFilter.URGENT) { filter = DebtFilter.URGENT }
+                        FilterChipItem(PxStr.overdueLabel, filter == DebtFilter.OVERDUE) { filter = DebtFilter.OVERDUE }
+                        FilterChipItem(PxStr.dueSoonLabel, filter == DebtFilter.SOON) { filter = DebtFilter.SOON }
                         FilterChipItem(PxStr.filterPaid, filter == DebtFilter.PAID) { filter = DebtFilter.PAID }
                         FilterChipItem(PxStr.filterAll, filter == DebtFilter.ALL) { filter = DebtFilter.ALL }
                     }
@@ -217,17 +233,22 @@ fun DebtsScreen(
 
         if (filteredDebts.isEmpty()) {
             item(key = "empty") {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(vertical = 48.dp),
-                    contentAlignment = Alignment.Center
+                AnimatedVisibility(
+                    visible = true,
+                    enter = fadeIn() + scaleIn(initialScale = 0.96f)
                 ) {
-                    Text(
-                        text = PxStr.emptyDebts,
-                        color = PxColors.TextMuted,
-                        fontSize = 13.sp
-                    )
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(vertical = 48.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            text = PxStr.emptyDebts,
+                            color = PxColors.TextMuted,
+                            fontSize = 13.sp
+                        )
+                    }
                 }
             }
         } else {
@@ -237,7 +258,8 @@ fun DebtsScreen(
                     dueSoonDays = dueSoonDays,
                     onClick = { onOpenDetail(debt) },
                     onQuickPay = { onQuickPay(debt) },
-                    onRemindWa = { onRemindWa(debt) }
+                    onRemindWa = { onRemindWa(debt) },
+                    modifier = Modifier.animateItem()
                 )
             }
         }
@@ -245,13 +267,20 @@ fun DebtsScreen(
 }
 
 @Composable
-private fun SummaryCard(summary: SummaryDto) {
-    val ratio = if (summary.totalLent > 0L) {
+private fun SummaryCard(
+    summary: SummaryDto,
+    filter: DebtFilter,
+    onSelectFilter: (DebtFilter) -> Unit
+) {
+    val ratioTarget = if (summary.totalLent > 0L) {
         (summary.totalPaid.toFloat() / summary.totalLent.toFloat()).coerceIn(0f, 1f)
     } else 0f
+    val ratio by animateFloatAsState(targetValue = ratioTarget, label = "summaryRatio")
 
     Surface(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier
+            .fillMaxWidth()
+            .animateContentSize(),
         shape = RoundedCornerShape(16.dp),
         color = PxColors.Surface,
         border = BorderStroke(1.dp, PxColors.Border)
@@ -269,7 +298,7 @@ private fun SummaryCard(summary: SummaryDto) {
                 color = PxColors.TextPrimary,
                 fontSize = 26.sp,
                 fontWeight = FontWeight.Bold,
-                fontFamily = FontFamily.Monospace
+                fontFamily = PxFonts.Mono
             )
 
             Spacer(modifier = Modifier.height(10.dp))
@@ -293,7 +322,7 @@ private fun SummaryCard(summary: SummaryDto) {
                     color = PxColors.TextSecondary,
                     fontSize = 12.sp,
                     fontWeight = FontWeight.SemiBold,
-                    fontFamily = FontFamily.Monospace
+                    fontFamily = PxFonts.Mono
                 )
             }
 
@@ -310,7 +339,7 @@ private fun SummaryCard(summary: SummaryDto) {
                         color = PxColors.RunningGreen,
                         fontSize = 13.sp,
                         fontWeight = FontWeight.SemiBold,
-                        fontFamily = FontFamily.Monospace
+                        fontFamily = PxFonts.Mono
                     )
                 }
                 Column(horizontalAlignment = Alignment.End) {
@@ -320,7 +349,7 @@ private fun SummaryCard(summary: SummaryDto) {
                         color = PxColors.TextSecondary,
                         fontSize = 13.sp,
                         fontWeight = FontWeight.SemiBold,
-                        fontFamily = FontFamily.Monospace
+                        fontFamily = PxFonts.Mono
                     )
                 }
             }
@@ -331,20 +360,57 @@ private fun SummaryCard(summary: SummaryDto) {
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                StatPill(PxStr.activeLabel, summary.activeCount, PxColors.TextPrimary, Modifier.weight(1f))
-                StatPill(PxStr.overdueLabel, summary.overdueCount, PxColors.Destructive, Modifier.weight(1f))
-                StatPill(PxStr.dueSoonLabel, summary.dueSoonCount, PxColors.Warning, Modifier.weight(1f))
+                StatPill(
+                    label = PxStr.activeLabel,
+                    count = summary.activeCount,
+                    valueColor = PxColors.TextPrimary,
+                    selected = filter == DebtFilter.ACTIVE,
+                    onClick = { onSelectFilter(DebtFilter.ACTIVE) },
+                    modifier = Modifier.weight(1f)
+                )
+                StatPill(
+                    label = PxStr.overdueLabel,
+                    count = summary.overdueCount,
+                    valueColor = PxColors.Destructive,
+                    selected = filter == DebtFilter.OVERDUE,
+                    onClick = { onSelectFilter(DebtFilter.OVERDUE) },
+                    modifier = Modifier.weight(1f)
+                )
+                StatPill(
+                    label = PxStr.dueSoonLabel,
+                    count = summary.dueSoonCount,
+                    valueColor = PxColors.Warning,
+                    selected = filter == DebtFilter.SOON,
+                    onClick = { onSelectFilter(DebtFilter.SOON) },
+                    modifier = Modifier.weight(1f)
+                )
             }
         }
     }
 }
 
 @Composable
-private fun StatPill(label: String, count: Int, valueColor: Color, modifier: Modifier = Modifier) {
+private fun StatPill(
+    label: String,
+    count: Int,
+    valueColor: Color,
+    selected: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val bg by animateColorAsState(
+        targetValue = if (selected) valueColor.copy(alpha = 0.18f) else PxColors.SurfaceElevated,
+        label = "statPillBg"
+    )
+    val border by animateColorAsState(
+        targetValue = if (selected) valueColor.copy(alpha = 0.55f) else PxColors.Border,
+        label = "statPillBorder"
+    )
     Surface(
-        modifier = modifier,
+        modifier = modifier.clickable(onClick = onClick),
         shape = RoundedCornerShape(10.dp),
-        color = PxColors.SurfaceElevated
+        color = bg,
+        border = BorderStroke(1.dp, border)
     ) {
         Column(
             modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
@@ -355,7 +421,7 @@ private fun StatPill(label: String, count: Int, valueColor: Color, modifier: Mod
                 color = valueColor,
                 fontSize = 16.sp,
                 fontWeight = FontWeight.Bold,
-                fontFamily = FontFamily.Monospace
+                fontFamily = PxFonts.Mono
             )
             Text(
                 text = label,
@@ -368,15 +434,23 @@ private fun StatPill(label: String, count: Int, valueColor: Color, modifier: Mod
 
 @Composable
 private fun FilterChipItem(label: String, selected: Boolean, onClick: () -> Unit) {
+    val bg by animateColorAsState(
+        targetValue = if (selected) PxColors.Primary else PxColors.Surface,
+        label = "chipBg"
+    )
+    val fg by animateColorAsState(
+        targetValue = if (selected) PxColors.OnPrimary else PxColors.TextSecondary,
+        label = "chipFg"
+    )
     Surface(
         shape = RoundedCornerShape(10.dp),
-        color = if (selected) PxColors.Primary else PxColors.Surface,
+        color = bg,
         border = BorderStroke(1.dp, if (selected) PxColors.Primary else PxColors.Border),
         modifier = Modifier.clickable(onClick = onClick)
     ) {
         Text(
             text = label,
-            color = if (selected) PxColors.OnPrimary else PxColors.TextSecondary,
+            color = fg,
             fontSize = 12.sp,
             fontWeight = FontWeight.SemiBold,
             modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
@@ -390,7 +464,8 @@ private fun DebtCard(
     dueSoonDays: Int,
     onClick: () -> Unit,
     onQuickPay: () -> Unit,
-    onRemindWa: () -> Unit
+    onRemindWa: () -> Unit,
+    modifier: Modifier = Modifier
 ) {
     val badge = Formatters.dueBadge(debt, dueSoonDays)
     val badgeColor = when (badge.tone) {
@@ -400,13 +475,15 @@ private fun DebtCard(
         DueTone.NORMAL -> PxColors.TextSecondary
         DueTone.NONE -> PxColors.TextMuted
     }
-    val progress = if (debt.totalAmount > 0L) {
+    val progressTarget = if (debt.totalAmount > 0L) {
         (debt.paidTotal.toFloat() / debt.totalAmount.toFloat()).coerceIn(0f, 1f)
     } else 0f
+    val progress by animateFloatAsState(targetValue = progressTarget, label = "debtProgress")
 
     Surface(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
+            .animateContentSize()
             .clickable(onClick = onClick),
         shape = RoundedCornerShape(14.dp),
         color = PxColors.Surface,
@@ -450,7 +527,7 @@ private fun DebtCard(
                         text = "${debt.number} · ${Formatters.formatDateId(debt.transactionDate)}",
                         color = PxColors.TextMuted,
                         fontSize = 12.sp,
-                        fontFamily = FontFamily.Monospace
+                        fontFamily = PxFonts.Mono
                     )
                 }
 
@@ -476,13 +553,13 @@ private fun DebtCard(
                     color = if (debt.status == "paid") PxColors.RunningGreen else PxColors.TextPrimary,
                     fontSize = 18.sp,
                     fontWeight = FontWeight.Bold,
-                    fontFamily = FontFamily.Monospace
+                    fontFamily = PxFonts.Mono
                 )
                 Text(
                     text = "${Formatters.formatRp(debt.paidTotal)} / ${Formatters.formatRp(debt.totalAmount)}",
                     color = PxColors.TextMuted,
                     fontSize = 12.sp,
-                    fontFamily = FontFamily.Monospace
+                    fontFamily = PxFonts.Mono
                 )
             }
 

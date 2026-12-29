@@ -42,6 +42,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.pratamax.pxledger.ui.components.PxSplashLogo
 import com.pratamax.pxledger.ui.theme.PxColors
+import com.pratamax.pxledger.ui.theme.PxFonts
 import com.pratamax.pxledger.ui.theme.PxStr
 
 @Composable
@@ -116,7 +117,7 @@ fun LoginScreen(
                         text = serverUrl.removePrefix("https://"),
                         color = PxColors.RunningGreen,
                         fontSize = 12.5.sp,
-                        fontFamily = FontFamily.Monospace,
+                        fontFamily = PxFonts.Mono,
                         fontWeight = FontWeight.SemiBold
                     )
                 }

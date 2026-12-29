@@ -39,6 +39,7 @@ import androidx.compose.ui.unit.sp
 import com.pratamax.pxledger.BuildConfig
 import com.pratamax.pxledger.ui.components.PxIcons
 import com.pratamax.pxledger.ui.theme.PxColors
+import com.pratamax.pxledger.ui.theme.PxFonts
 import com.pratamax.pxledger.ui.theme.PxStr
 
 @Composable
@@ -99,7 +100,7 @@ fun SettingsScreen(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
-                    listOf("id" to "Indonesia", "en" to "English", "zh" to "中文").forEach { (code, label) ->
+                    listOf("id" to "Indonesia", "en" to "English").forEach { (code, label) ->
                         val active = language.equals(code, ignoreCase = true)
                         Surface(
                             modifier = Modifier
@@ -179,7 +180,7 @@ fun SettingsScreen(
                         text = serverUrl,
                         color = PxColors.RunningGreen,
                         fontSize = 12.sp,
-                        fontFamily = FontFamily.Monospace
+                        fontFamily = PxFonts.Mono
                     )
                 }
                 Spacer(modifier = Modifier.height(6.dp))
@@ -192,7 +193,7 @@ fun SettingsScreen(
                         text = username.ifBlank { "—" },
                         color = PxColors.TextPrimary,
                         fontSize = 12.sp,
-                        fontFamily = FontFamily.Monospace
+                        fontFamily = PxFonts.Mono
                     )
                 }
                 Spacer(modifier = Modifier.height(6.dp))
@@ -205,7 +206,7 @@ fun SettingsScreen(
                         text = "v${BuildConfig.VERSION_NAME}",
                         color = PxColors.TextSecondary,
                         fontSize = 12.sp,
-                        fontFamily = FontFamily.Monospace
+                        fontFamily = PxFonts.Mono
                     )
                 }
 

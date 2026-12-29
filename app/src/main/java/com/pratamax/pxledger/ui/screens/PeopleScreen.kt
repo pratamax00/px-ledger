@@ -19,9 +19,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Clear
-import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedTextField
@@ -44,6 +41,8 @@ import androidx.compose.ui.unit.sp
 import com.pratamax.pxledger.core.Formatters
 import com.pratamax.pxledger.data.CustomerDto
 import com.pratamax.pxledger.ui.theme.PxColors
+import com.pratamax.pxledger.ui.theme.PxFonts
+import com.pratamax.pxledger.ui.components.PxIcons
 import com.pratamax.pxledger.ui.theme.PxStr
 
 @Composable
@@ -82,7 +81,7 @@ fun PeopleScreen(
                 singleLine = true,
                 leadingIcon = {
                     Icon(
-                        imageVector = Icons.Filled.Search,
+                        imageVector = PxIcons.Search,
                         contentDescription = null,
                         tint = PxColors.TextMuted,
                         modifier = Modifier.size(18.dp)
@@ -92,7 +91,7 @@ fun PeopleScreen(
                     if (query.isNotEmpty()) {
                         IconButton(onClick = { query = "" }) {
                             Icon(
-                                imageVector = Icons.Filled.Clear,
+                                imageVector = PxIcons.Close,
                                 contentDescription = null,
                                 tint = PxColors.TextMuted,
                                 modifier = Modifier.size(16.dp)
@@ -168,7 +167,7 @@ fun PeopleScreen(
                                 text = customer.phone.ifBlank { customer.code },
                                 color = PxColors.TextMuted,
                                 fontSize = 12.sp,
-                                fontFamily = FontFamily.Monospace
+                                fontFamily = PxFonts.Mono
                             )
                             Spacer(modifier = Modifier.height(4.dp))
                             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -193,11 +192,11 @@ fun PeopleScreen(
                                 color = if (customer.remainingTotal > 0L) PxColors.TextPrimary else PxColors.RunningGreen,
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 13.5.sp,
-                                fontFamily = FontFamily.Monospace
+                                fontFamily = PxFonts.Mono
                             )
                             Spacer(modifier = Modifier.height(4.dp))
                             Icon(
-                                imageVector = Icons.Filled.Edit,
+                                imageVector = PxIcons.Edit,
                                 contentDescription = null,
                                 tint = PxColors.TextMuted,
                                 modifier = Modifier.size(16.dp)

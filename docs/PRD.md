@@ -16,7 +16,7 @@ Pengguna tunggal (*single-user*) pemilik server GoBack v2 yang mencatat pinjaman
 - Pengelolaan cicilan: catat cicilan parsial atau lunasi penuh (`pay_full`), pilih metode (`cash` / `bank_transfer`), dan hapus cicilan.
 - Pengelolaan pelanggan: daftar pelanggan, agregat piutang, dan ubah nama/nomor HP/catatan.
 - Pengingat WhatsApp: tautan `wa.me` otomatis berisi nomor hutang, sisa tagihan, dan jatuh tempo.
-- Utilitas: ubah `due_soon_days`, ekspor dan bagikan `goback-catatan-hutang.csv`, 4 tema live, 3 bahasa live, dan In-App GitHub Updater.
+- Utilitas: ubah `due_soon_days`, ekspor dan bagikan `goback-catatan-hutang.csv`, 4 tema live, 2 bahasa live, dan In-App GitHub Updater.
 
 ## 4. Batasan (Non-Goals v1.0)
 

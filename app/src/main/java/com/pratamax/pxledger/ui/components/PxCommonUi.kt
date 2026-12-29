@@ -17,7 +17,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
@@ -213,7 +212,7 @@ fun FloatingUpdateBanner(
                 if (!isDownloading) {
                     IconButton(onClick = onDismiss, modifier = Modifier.size(28.dp)) {
                         Icon(
-                            imageVector = Icons.Filled.Close,
+                            imageVector = PxIcons.Close,
                             contentDescription = null,
                             tint = PxColors.TextMuted,
                             modifier = Modifier.size(16.dp)

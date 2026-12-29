@@ -15,9 +15,12 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.Font
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 import androidx.core.view.WindowCompat
+import com.pratamax.pxledger.R
 
 @Immutable
 data class PxPalette(
@@ -132,29 +135,66 @@ object PxColors {
     val BadgeIdleFg: Color @Composable @ReadOnlyComposable get() = LocalPxColors.current.badgeIdleFg
 }
 
-private val PxTypography = Typography(
-    headlineSmall = TextStyle(
+/** Font yang sama dengan web GoBack: Plus Jakarta Sans (teks) + JetBrains Mono (angka). */
+object PxFonts {
+    val Sans: FontFamily = FontFamily(
+        Font(R.font.plus_jakarta_sans_regular, FontWeight.Normal),
+        Font(R.font.plus_jakarta_sans_medium, FontWeight.Medium),
+        Font(R.font.plus_jakarta_sans_semibold, FontWeight.SemiBold),
+        Font(R.font.plus_jakarta_sans_bold, FontWeight.Bold),
+        Font(R.font.plus_jakarta_sans_extrabold, FontWeight.ExtraBold)
+    )
+
+    val Mono: FontFamily = FontFamily(
+        Font(R.font.jetbrains_mono_medium, FontWeight.Normal),
+        Font(R.font.jetbrains_mono_medium, FontWeight.Medium),
+        Font(R.font.jetbrains_mono_bold, FontWeight.SemiBold),
+        Font(R.font.jetbrains_mono_bold, FontWeight.Bold)
+    )
+}
+
+private val BaseTypography = Typography()
+
+private fun Typography.withPxFonts(): Typography = Typography(
+    displayLarge = displayLarge.copy(fontFamily = PxFonts.Sans),
+    displayMedium = displayMedium.copy(fontFamily = PxFonts.Sans),
+    displaySmall = displaySmall.copy(fontFamily = PxFonts.Sans),
+    headlineLarge = headlineLarge.copy(fontFamily = PxFonts.Sans),
+    headlineMedium = headlineMedium.copy(fontFamily = PxFonts.Sans),
+    headlineSmall = headlineSmall.copy(
+        fontFamily = PxFonts.Sans,
         fontWeight = FontWeight.Bold,
         fontSize = 21.sp,
         lineHeight = 26.sp,
         letterSpacing = (-0.3).sp
     ),
-    titleMedium = TextStyle(
+    titleLarge = titleLarge.copy(fontFamily = PxFonts.Sans),
+    titleMedium = titleMedium.copy(
+        fontFamily = PxFonts.Sans,
         fontWeight = FontWeight.SemiBold,
         fontSize = 15.sp,
         lineHeight = 20.sp
     ),
-    bodyMedium = TextStyle(
+    titleSmall = titleSmall.copy(fontFamily = PxFonts.Sans),
+    bodyLarge = bodyLarge.copy(fontFamily = PxFonts.Sans),
+    bodyMedium = bodyMedium.copy(
+        fontFamily = PxFonts.Sans,
         fontWeight = FontWeight.Normal,
         fontSize = 13.sp,
         lineHeight = 18.sp
     ),
-    labelMedium = TextStyle(
+    bodySmall = bodySmall.copy(fontFamily = PxFonts.Sans),
+    labelLarge = labelLarge.copy(fontFamily = PxFonts.Sans),
+    labelMedium = labelMedium.copy(
+        fontFamily = PxFonts.Sans,
         fontWeight = FontWeight.Medium,
         fontSize = 12.sp,
         lineHeight = 16.sp
-    )
+    ),
+    labelSmall = labelSmall.copy(fontFamily = PxFonts.Sans)
 )
+
+private val PxTypography = BaseTypography.withPxFonts()
 
 @Composable
 fun PxLedgerTheme(

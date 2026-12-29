@@ -46,7 +46,7 @@
 | `core/updater/GitHubUpdater.kt` | Mekanisme pembaruan in-app dari GitHub Releases |
 | `ui/PxLedgerApp.kt` | State host utama, navigasi 3 tab, snackbar, sheet, dan dialog |
 | `ui/theme/Theme.kt` | Palet 4 tema live (`LocalPxColors`) |
-| `ui/theme/Strings.kt` | Lokalisasi 3 bahasa live (`LocalPxStrings`) |
+| `ui/theme/Strings.kt` | Lokalisasi 2 bahasa live (`LocalPxStrings`) |
 | `ui/components/PxIcons.kt` | Ikon vektor inline ringan |
 | `ui/components/PxCommonUi.kt` | Logo 1:1 `PX LEDGER`, splash screen, `FloatingUpdateBanner` |
 | `ui/components/LedgerSheets.kt` | Bottom sheet detail hutang, form hutang, cicilan, dan pelanggan |
