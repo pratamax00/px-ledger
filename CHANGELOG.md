@@ -2,6 +2,12 @@
 
 Semua perubahan penting pada proyek ini dicatat di berkas ini.
 
+## [v0.2.0] — 2026-12-30
+
+- **Rincian Alokasi Pembayaran:** Form cicilan kini menampilkan pembagian otomatis — bunga dilunasi lebih dulu, sisanya baru mengurangi pokok, sesuai aturan waterfall backend GoBack.
+- **Sisa Bunga & Sisa Pokok:** Detail hutang menampilkan sisa bunga dan sisa pokok secara terpisah, dihitung dari rincian tiap cicilan.
+- **Rincian per Cicilan:** Riwayat cicilan menampilkan porsi bunga dan porsi pokok untuk setiap pembayaran.
+
 ## [v0.1.1] — 2026-12-29
 
 - **Dropdown Pilihan Bunga:** Tambah dropdown persentase bunga (`10%`, `20%`, dan `Tulis sendiri`) pada form tambah/ubah hutang.

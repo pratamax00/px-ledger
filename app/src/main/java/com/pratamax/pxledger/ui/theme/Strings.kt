@@ -75,7 +75,13 @@ data class PxStrings(
     val updateDownload: String,
     val updateUpToDate: String,
     val confirmDeleteDebt: String,
-    val confirmDeletePayment: String
+    val confirmDeletePayment: String,
+    val payBreakdown: String,
+    val toInterest: String,
+    val toPrincipal: String,
+    val remainingInterestLabel: String,
+    val remainingPrincipalLabel: String,
+    val interestFirstNote: String
 )
 
 private val IdStrings = PxStrings(
@@ -146,7 +152,13 @@ private val IdStrings = PxStrings(
     updateDownload = "Unduh & Pasang",
     updateUpToDate = "Sudah versi terbaru",
     confirmDeleteDebt = "Hapus catatan hutang beserta seluruh cicilannya?",
-    confirmDeletePayment = "Hapus riwayat cicilan ini?"
+    confirmDeletePayment = "Hapus riwayat cicilan ini?",
+    payBreakdown = "Rincian Pembayaran",
+    toInterest = "Ke Bunga",
+    toPrincipal = "Ke Pokok",
+    remainingInterestLabel = "Sisa Bunga",
+    remainingPrincipalLabel = "Sisa Pokok",
+    interestFirstNote = "Bunga dilunasi lebih dulu, sisanya mengurangi pokok."
 )
 
 private val EnStrings = PxStrings(
@@ -217,7 +229,13 @@ private val EnStrings = PxStrings(
     updateDownload = "Download & Install",
     updateUpToDate = "Already up to date",
     confirmDeleteDebt = "Delete this debt record and all its payments?",
-    confirmDeletePayment = "Delete this payment record?"
+    confirmDeletePayment = "Delete this payment record?",
+    payBreakdown = "Payment Breakdown",
+    toInterest = "To Interest",
+    toPrincipal = "To Principal",
+    remainingInterestLabel = "Interest Left",
+    remainingPrincipalLabel = "Principal Left",
+    interestFirstNote = "Interest is settled first, the rest reduces the principal."
 )
 
 private val ZhStrings = PxStrings(
@@ -288,7 +306,13 @@ private val ZhStrings = PxStrings(
     updateDownload = "下载并安装",
     updateUpToDate = "已是最新版本",
     confirmDeleteDebt = "确定删除该账单及全部还款记录？",
-    confirmDeletePayment = "确定删除这条还款记录？"
+    confirmDeletePayment = "确定删除这条还款记录？",
+    payBreakdown = "还款明细",
+    toInterest = "计入利息",
+    toPrincipal = "计入本金",
+    remainingInterestLabel = "剩余利息",
+    remainingPrincipalLabel = "剩余本金",
+    interestFirstNote = "先结清利息，余额再冲减本金。"
 )
 
 val LocalPxStrings = staticCompositionLocalOf { IdStrings }

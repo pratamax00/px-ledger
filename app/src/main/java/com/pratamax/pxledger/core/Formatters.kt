@@ -18,6 +18,11 @@ data class DueBadge(
     val tone: DueTone
 )
 
+data class PaymentSplit(
+    val interestPart: Long,
+    val principalPart: Long
+)
+
 object Formatters {
 
     private val monthNamesId = arrayOf(
@@ -121,5 +126,25 @@ object Formatters {
         val digits = raw.filter { it.isDigit() }
         if (digits.isEmpty()) return null
         return digits.toLongOrNull()?.takeIf { it > 0L }
+    }
+
+    /** Sisa bunga yang belum terbayar — dihitung dari rincian tiap cicilan. */
+    fun remainingInterest(debt: DebtDto): Long =
+        (debt.interestAmount - debt.payments.sumOf { it.interestAmount }).coerceAtLeast(0L)
+
+    /** Sisa pokok yang belum terbayar — dihitung dari rincian tiap cicilan. */
+    fun remainingPrincipal(debt: DebtDto): Long =
+        (debt.principalAmount - debt.payments.sumOf { it.principalAmount }).coerceAtLeast(0L)
+
+    /**
+     * Aturan bayar GoBack: bunga dilunasi lebih dulu, sisanya baru mengurangi pokok.
+     * Nominal di atas sisa total dipangkas supaya tidak pernah over-alokasi.
+     */
+    fun splitPayment(amount: Long, remainingInterest: Long, remainingPrincipal: Long): PaymentSplit {
+        val intLeft = remainingInterest.coerceAtLeast(0L)
+        val prinLeft = remainingPrincipal.coerceAtLeast(0L)
+        val effective = amount.coerceAtLeast(0L).coerceAtMost(intLeft + prinLeft)
+        val interestPart = effective.coerceAtMost(intLeft)
+        return PaymentSplit(interestPart = interestPart, principalPart = effective - interestPart)
     }
 }

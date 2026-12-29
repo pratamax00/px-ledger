@@ -5,6 +5,7 @@ import com.pratamax.pxledger.core.Formatters
 import com.pratamax.pxledger.core.updater.GitHubUpdater
 import com.pratamax.pxledger.data.DebtDto
 import com.pratamax.pxledger.data.GoBackApiClient
+import com.pratamax.pxledger.data.PaymentDto
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -151,5 +152,67 @@ class LedgerLogicTest {
         assertTrue(GitHubUpdater.isVersionNewer("v0.2.0", "0.1.0"))
         assertFalse(GitHubUpdater.isVersionNewer("v0.1.0", "0.1.0"))
         assertFalse(GitHubUpdater.isVersionNewer("v0.0.9", "0.1.0"))
+    }
+
+    @Test
+    fun paymentAllocationPaysInterestFirst() {
+        // Cicilan 150.000 belum menutup bunga 200.000 → seluruhnya ke bunga.
+        val belowInterest = Formatters.splitPayment(150000L, 200000L, 1000000L)
+        assertEquals(150000L, belowInterest.interestPart)
+        assertEquals(0L, belowInterest.principalPart)
+
+        // Cicilan 500.000 melebihi bunga → bunga lunas, sisanya mengurangi pokok.
+        val aboveInterest = Formatters.splitPayment(500000L, 200000L, 1000000L)
+        assertEquals(200000L, aboveInterest.interestPart)
+        assertEquals(300000L, aboveInterest.principalPart)
+
+        // Nominal di atas sisa total dipangkas supaya tidak over-alokasi.
+        val overpay = Formatters.splitPayment(5000000L, 200000L, 1000000L)
+        assertEquals(200000L, overpay.interestPart)
+        assertEquals(1000000L, overpay.principalPart)
+
+        // Tanpa bunga → seluruh cicilan langsung mengurangi pokok.
+        val noInterest = Formatters.splitPayment(400000L, 0L, 1000000L)
+        assertEquals(0L, noInterest.interestPart)
+        assertEquals(400000L, noInterest.principalPart)
+    }
+
+    @Test
+    fun remainingPortionsFollowPaymentSplit() {
+        val debt = DebtDto(
+            id = 2L,
+            number = "HT-002",
+            customerId = 1L,
+            customerName = "Budi",
+            customerPhone = "",
+            principalAmount = 1000000L,
+            interestType = "flat_percentage",
+            interestRate = 20.0,
+            interestAmount = 200000L,
+            totalAmount = 1200000L,
+            paidTotal = 500000L,
+            remainingTotal = 700000L,
+            status = "active",
+            transactionDate = "2026-12-01",
+            dueDate = null,
+            notes = "",
+            payments = listOf(
+                PaymentDto(
+                    id = 5L,
+                    number = "PAY-005",
+                    receivableId = 2L,
+                    amount = 500000L,
+                    principalAmount = 300000L,
+                    interestAmount = 200000L,
+                    paymentDate = "2026-12-05",
+                    paymentMethod = "cash",
+                    reference = "",
+                    notes = ""
+                )
+            )
+        )
+
+        assertEquals(0L, Formatters.remainingInterest(debt))
+        assertEquals(700000L, Formatters.remainingPrincipal(debt))
     }
 }

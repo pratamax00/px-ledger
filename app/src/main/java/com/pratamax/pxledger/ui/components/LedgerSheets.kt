@@ -44,6 +44,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -179,6 +180,18 @@ fun DebtDetailSheet(
                         value = Formatters.formatRp(debt.remainingTotal),
                         bold = true
                     )
+                    if (debt.status != "paid") {
+                        if (debt.interestAmount > 0L) {
+                            DetailRow(
+                                PxStr.remainingInterestLabel,
+                                Formatters.formatRp(Formatters.remainingInterest(debt))
+                            )
+                        }
+                        DetailRow(
+                            PxStr.remainingPrincipalLabel,
+                            Formatters.formatRp(Formatters.remainingPrincipal(debt))
+                        )
+                    }
                     DetailRow(PxStr.transactionDate.substringBefore(" ("), Formatters.formatDateId(debt.transactionDate))
                     DetailRow(PxStr.dueDate.substringBefore(" ("), Formatters.formatDateId(debt.dueDate))
                     if (debt.notes.isNotBlank()) {
@@ -260,6 +273,14 @@ fun DebtDetailSheet(
                                         color = PxColors.TextMuted,
                                         fontSize = 11.5.sp
                                     )
+                                    if (payment.interestAmount > 0L || payment.principalAmount > 0L) {
+                                        Text(
+                                            text = "${PxStr.toInterest} ${Formatters.formatRp(payment.interestAmount)} · " +
+                                                "${PxStr.toPrincipal} ${Formatters.formatRp(payment.principalAmount)}",
+                                            color = PxColors.TextSecondary,
+                                            fontSize = 11.5.sp
+                                        )
+                                    }
                                     if (payment.notes.isNotBlank()) {
                                         Text(payment.notes, color = PxColors.TextSecondary, fontSize = 11.5.sp)
                                     }
@@ -297,6 +318,25 @@ private fun DetailRow(label: String, value: String, bold: Boolean = false) {
             fontSize = if (bold) 13.5.sp else 12.5.sp,
             fontWeight = if (bold) FontWeight.Bold else FontWeight.Medium,
             fontFamily = if (value.startsWith("Rp")) FontFamily.Monospace else FontFamily.Default
+        )
+    }
+}
+
+/** Satu baris rincian alokasi pembayaran: label di kiri, nominal berwarna di kanan. */
+@Composable
+private fun SplitRow(label: String, amount: Long, color: Color) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween
+    ) {
+        Text(label, color = PxColors.TextSecondary, fontSize = 12.sp)
+        Spacer(modifier = Modifier.width(12.dp))
+        Text(
+            text = Formatters.formatRp(amount),
+            color = if (amount > 0L) color else PxColors.TextMuted,
+            fontSize = 12.5.sp,
+            fontWeight = FontWeight.SemiBold,
+            fontFamily = FontFamily.Monospace
         )
     }
 }
@@ -634,6 +674,40 @@ fun PaySheet(
                 modifier = Modifier.fillMaxWidth()
             )
 
+            val parsedAmount = Formatters.parsePositiveAmount(amount)
+            val remInterest = Formatters.remainingInterest(debt)
+            val remPrincipal = Formatters.remainingPrincipal(debt)
+            if (parsedAmount != null) {
+                val split = Formatters.splitPayment(parsedAmount, remInterest, remPrincipal)
+                Surface(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(10.dp),
+                    color = PxColors.SurfaceElevated,
+                    border = BorderStroke(1.dp, PxColors.Border)
+                ) {
+                    Column(
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        Text(
+                            text = PxStr.payBreakdown,
+                            color = PxColors.TextMuted,
+                            fontSize = 11.5.sp,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                        SplitRow(PxStr.toInterest, split.interestPart, PxColors.Warning)
+                        SplitRow(PxStr.toPrincipal, split.principalPart, PxColors.Primary)
+                        if (remInterest > 0L) {
+                            Text(
+                                text = PxStr.interestFirstNote,
+                                color = PxColors.TextMuted,
+                                fontSize = 11.sp
+                            )
+                        }
+                    }
+                }
+            }
+
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -680,7 +754,6 @@ fun PaySheet(
                 modifier = Modifier.fillMaxWidth()
             )
 
-            val parsedAmount = Formatters.parsePositiveAmount(amount)
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
