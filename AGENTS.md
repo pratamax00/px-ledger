@@ -8,7 +8,7 @@ Dokumen ini mengatur aturan kerja, invarian teknis, dan batas arsitektur saat me
 2. **Tanpa `material-icons-extended`**: gunakan `material-icons-core` dan tambahkan ikon kustom sebagai `ImageVector` inline di `ui/components/PxIcons.kt`.
 3. **Server Tetap**: `BuildConfig.GOBACK_BASE_URL` dikunci ke `https://goback.eu.cc` sampai ada keputusan resmi untuk membuka konfigurasi URL server.
 4. **Full Online**: seluruh data transaksi dibaca dan ditulis langsung ke API GoBack v2. Jangan menyimpan cache transaksi hutang secara lokal tanpa persetujuan ADR baru.
-5. **Tema & Branding PX**: default tema adalah `AMOLED` (`#000000`), mendukung 4 mode (`AMOLED`, `DARK`, `LIGHT`, `SYSTEM`) via `LocalPxColors`, 3 bahasa (`id`, `en`, `zh`) via `LocalPxStrings`, dan 120Hz/144Hz senyap di `MainActivity.kt`.
+5. **Tema & Branding PX**: default tema adalah `AMOLED` (`#000000`), mendukung 4 mode (`AMOLED`, `DARK`, `LIGHT`, `SYSTEM`) via `LocalPxColors`, 2 bahasa (`id`, `en`) via `LocalPxStrings`, dan 120Hz/144Hz senyap di `MainActivity.kt`.
 6. **Snackbar Instan**: selalu panggil `snackbarHostState.currentSnackbarData?.dismiss()` sebelum `showSnackbar()`.
 7. **Keystore Permanen**: jangan pernah commit `*.jks`, `*.keystore`, `*.p12`, atau `keystore.properties` ke Git.
 
