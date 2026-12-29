@@ -31,6 +31,16 @@ class LedgerLogicTest {
     }
 
     @Test
+    fun formatDigitsWithDotsAndRupiah() {
+        assertEquals("", Formatters.formatDigitsWithDots(""))
+        assertEquals("500", Formatters.formatDigitsWithDots("500"))
+        assertEquals("1.000", Formatters.formatDigitsWithDots("1000"))
+        assertEquals("1.234.567", Formatters.formatDigitsWithDots("1234567"))
+        assertEquals("Rp 250.000", Formatters.formatRp(250000L))
+        assertEquals("Rp 0", Formatters.formatRp(0L))
+    }
+
+    @Test
     fun dueBadgeClassification() {
         val today = LocalDate.of(2026, 12, 12)
         val base = DebtDto(

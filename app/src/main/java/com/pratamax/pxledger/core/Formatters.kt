@@ -2,10 +2,8 @@ package com.pratamax.pxledger.core
 
 import com.pratamax.pxledger.data.DebtDto
 import java.net.URLEncoder
-import java.text.NumberFormat
 import java.time.LocalDate
 import java.time.temporal.ChronoUnit
-import java.util.Locale
 
 enum class DueTone {
     PAID,
@@ -22,15 +20,30 @@ data class DueBadge(
 
 object Formatters {
 
-    private val idLocale = Locale("id", "ID")
     private val monthNamesId = arrayOf(
         "Jan", "Feb", "Mar", "Apr", "Mei", "Jun",
         "Jul", "Agu", "Sep", "Okt", "Nov", "Des"
     )
 
+    fun formatDigitsWithDots(digits: String): String {
+        val clean = digits.filter { it.isDigit() }
+        if (clean.isEmpty()) return ""
+        val sb = StringBuilder(clean.length + clean.length / 3)
+        var count = 0
+        for (i in clean.length - 1 downTo 0) {
+            if (count > 0 && count % 3 == 0) {
+                sb.append('.')
+            }
+            sb.append(clean[i])
+            count++
+        }
+        return sb.reverse().toString()
+    }
+
     fun formatRp(amount: Long): String {
-        val nf = NumberFormat.getIntegerInstance(idLocale)
-        return "Rp ${nf.format(amount)}"
+        val sign = if (amount < 0) "-" else ""
+        val absDigits = kotlin.math.abs(amount).toString()
+        return "Rp $sign${formatDigitsWithDots(absDigits)}"
     }
 
     fun formatDateId(isoDate: String?): String {

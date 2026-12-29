@@ -41,6 +41,9 @@ jobs:
         run: |
           if [ -n "$KEYSTORE_BASE64" ]; then
             echo "$KEYSTORE_BASE64" | base64 -d > release.jks
+          elif [[ "${{ github.ref }}" == refs/tags/v* ]]; then
+            echo "ERROR: KEYSTORE_BASE64 kosong pada tag rilis (${{ github.ref }}). Batalkan build untuk mencegah gagal OTA (signature mismatch)."
+            exit 1
           else
             keytool -genkeypair -v -keystore release.jks -storetype PKCS12 \
               -keyalg RSA -keysize 2048 -validity 10000 \

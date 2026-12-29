@@ -22,10 +22,14 @@ import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExposedDropdownMenuBox
+import androidx.compose.material3.ExposedDropdownMenuDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.MenuAnchorType
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -40,9 +44,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.OffsetMapping
+import androidx.compose.ui.text.input.TransformedText
+import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -56,6 +64,35 @@ import com.pratamax.pxledger.data.UpdateCustomerRequest
 import com.pratamax.pxledger.data.UpdateDebtRequest
 import com.pratamax.pxledger.ui.theme.PxColors
 import com.pratamax.pxledger.ui.theme.PxStr
+
+private val ThousandSeparatorTransformation = VisualTransformation { text ->
+    val digits = text.text
+    val formatted = Formatters.formatDigitsWithDots(digits)
+    val offsetMapping = object : OffsetMapping {
+        override fun originalToTransformed(offset: Int): Int {
+            val clamped = offset.coerceIn(0, digits.length)
+            if (clamped == 0) return 0
+            var seenDigits = 0
+            for (i in formatted.indices) {
+                if (formatted[i] != '.') {
+                    seenDigits++
+                    if (seenDigits == clamped) return i + 1
+                }
+            }
+            return formatted.length
+        }
+
+        override fun transformedToOriginal(offset: Int): Int {
+            val clamped = offset.coerceIn(0, formatted.length)
+            var digitsCount = 0
+            for (i in 0 until clamped) {
+                if (formatted[i] != '.') digitsCount++
+            }
+            return digitsCount.coerceIn(0, digits.length)
+        }
+    }
+    TransformedText(AnnotatedString(formatted), offsetMapping)
+}
 
 @Composable
 private fun sheetFieldColors() = OutlinedTextFieldDefaults.colors(
@@ -277,9 +314,25 @@ fun DebtFormSheet(
     var phone by remember(editing) { mutableStateOf(editing?.customerPhone.orEmpty()) }
     var principal by remember(editing) { mutableStateOf(editing?.principalAmount?.toString().orEmpty()) }
     var interestType by remember(editing) { mutableStateOf(editing?.interestType ?: "none") }
+    val initialPreset = remember(editing) {
+        when {
+            editing == null || editing.interestType != "flat_percentage" -> "10"
+            editing.interestRate == 10.0 -> "10"
+            editing.interestRate == 20.0 -> "20"
+            else -> "custom"
+        }
+    }
+    var interestPreset by remember(editing) { mutableStateOf(initialPreset) }
+    var interestDropdownExpanded by remember { mutableStateOf(false) }
     var interestRate by remember(editing) {
         mutableStateOf(
-            if (editing != null && editing.interestRate > 0.0) editing.interestRate.toString() else ""
+            when {
+                editing != null && editing.interestType == "flat_percentage" && editing.interestRate > 0.0 -> {
+                    if (editing.interestRate % 1.0 == 0.0) editing.interestRate.toLong().toString()
+                    else editing.interestRate.toString()
+                }
+                else -> "10"
+            }
         )
     }
     var txDate by remember(editing) { mutableStateOf(editing?.transactionDate ?: Formatters.todayIso()) }
@@ -332,6 +385,7 @@ fun DebtFormSheet(
                 onValueChange = { principal = it.filter { ch -> ch.isDigit() } },
                 label = { Text(PxStr.principalAmount) },
                 singleLine = true,
+                visualTransformation = ThousandSeparatorTransformation,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                 colors = sheetFieldColors(),
                 shape = RoundedCornerShape(10.dp),
@@ -347,7 +401,12 @@ fun DebtFormSheet(
                     Surface(
                         modifier = Modifier
                             .weight(1f)
-                            .clickable { interestType = type },
+                            .clickable {
+                                interestType = type
+                                if (type == "flat_percentage" && interestPreset != "custom" && interestRate.isBlank()) {
+                                    interestRate = interestPreset
+                                }
+                            },
                         shape = RoundedCornerShape(10.dp),
                         color = if (selected) PxColors.Primary else PxColors.SurfaceElevated,
                         border = BorderStroke(1.dp, if (selected) PxColors.Primary else PxColors.Border)
@@ -365,16 +424,73 @@ fun DebtFormSheet(
             }
 
             if (interestType == "flat_percentage") {
-                OutlinedTextField(
-                    value = interestRate,
-                    onValueChange = { interestRate = it.filter { ch -> ch.isDigit() || ch == '.' } },
-                    label = { Text(PxStr.interestRate) },
-                    singleLine = true,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                    colors = sheetFieldColors(),
-                    shape = RoundedCornerShape(10.dp),
-                    modifier = Modifier.fillMaxWidth()
-                )
+                val selectedLabel = when (interestPreset) {
+                    "10" -> "10%"
+                    "20" -> "20%"
+                    else -> PxStr.interestCustom
+                }
+                ExposedDropdownMenuBox(
+                    expanded = interestDropdownExpanded,
+                    onExpandedChange = { interestDropdownExpanded = !interestDropdownExpanded }
+                ) {
+                    OutlinedTextField(
+                        value = selectedLabel,
+                        onValueChange = {},
+                        readOnly = true,
+                        label = { Text(PxStr.interestSelect) },
+                        trailingIcon = {
+                            ExposedDropdownMenuDefaults.TrailingIcon(expanded = interestDropdownExpanded)
+                        },
+                        colors = sheetFieldColors(),
+                        shape = RoundedCornerShape(10.dp),
+                        modifier = Modifier
+                            .menuAnchor(MenuAnchorType.PrimaryNotEditable)
+                            .fillMaxWidth()
+                    )
+                    ExposedDropdownMenu(
+                        expanded = interestDropdownExpanded,
+                        onDismissRequest = { interestDropdownExpanded = false },
+                        containerColor = PxColors.SurfaceElevated
+                    ) {
+                        listOf(
+                            "10" to "10%",
+                            "20" to "20%",
+                            "custom" to PxStr.interestCustom
+                        ).forEach { (key, label) ->
+                            DropdownMenuItem(
+                                text = {
+                                    Text(
+                                        text = label,
+                                        color = PxColors.TextPrimary,
+                                        fontWeight = if (interestPreset == key) FontWeight.Bold else FontWeight.Normal
+                                    )
+                                },
+                                onClick = {
+                                    interestPreset = key
+                                    if (key != "custom") {
+                                        interestRate = key
+                                    } else if (interestRate == "10" || interestRate == "20") {
+                                        interestRate = ""
+                                    }
+                                    interestDropdownExpanded = false
+                                }
+                            )
+                        }
+                    }
+                }
+
+                if (interestPreset == "custom") {
+                    OutlinedTextField(
+                        value = interestRate,
+                        onValueChange = { interestRate = it.filter { ch -> ch.isDigit() || ch == '.' } },
+                        label = { Text(PxStr.interestRate) },
+                        singleLine = true,
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                        colors = sheetFieldColors(),
+                        shape = RoundedCornerShape(10.dp),
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
             }
 
             Row(
@@ -511,6 +627,7 @@ fun PaySheet(
                 onValueChange = { amount = it.filter { ch -> ch.isDigit() } },
                 label = { Text(PxStr.paymentAmount) },
                 singleLine = true,
+                visualTransformation = ThousandSeparatorTransformation,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                 colors = sheetFieldColors(),
                 shape = RoundedCornerShape(10.dp),

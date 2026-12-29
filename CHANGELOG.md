@@ -2,6 +2,11 @@
 
 Semua perubahan penting pada proyek ini dicatat di berkas ini.
 
+## [v0.1.1] — 2026-12-29
+
+- **Dropdown Pilihan Bunga:** Tambah dropdown persentase bunga (`10%`, `20%`, dan `Tulis sendiri`) pada form tambah/ubah hutang.
+- **Pemisah Ribuan Otomatis:** Input nominal pokok hutang dan nominal cicilan serta format Rupiah kini konsisten memakai pemisah titik (`.`) setiap 3 digit.
+
 ## [v0.1.0] — 2026-12-12
 
 - **Inisialisasi Proyek PX-Ledger:** Fondasi aplikasi Android Kotlin + Jetpack Compose + Material 3 (`com.pratamax.pxledger`, `arm64-v8a`, R8 minify + shrink).
