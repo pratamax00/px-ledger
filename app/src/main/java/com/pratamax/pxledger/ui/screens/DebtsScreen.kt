@@ -28,6 +28,9 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material3.Icon
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.OutlinedTextField
@@ -390,32 +393,29 @@ private fun SummaryCard(
 
             Spacer(modifier = Modifier.height(10.dp))
 
-            Surface(
+            Button(
+                onClick = onAddDebt,
+                shape = RoundedCornerShape(12.dp),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = PxColors.Primary,
+                    contentColor = PxColors.OnPrimary
+                ),
+                elevation = ButtonDefaults.buttonElevation(defaultElevation = 2.dp),
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clickable(onClick = onAddDebt),
-                shape = RoundedCornerShape(10.dp),
-                color = PxColors.Primary
+                    .height(44.dp)
             ) {
-                Row(
-                    modifier = Modifier.padding(vertical = 10.dp),
-                    horizontalArrangement = Arrangement.Center,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Icon(
-                        imageVector = PxIcons.Plus,
-                        contentDescription = PxStr.addDebt,
-                        tint = PxColors.OnPrimary,
-                        modifier = Modifier.size(16.dp)
-                    )
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Text(
-                        text = PxStr.addDebt,
-                        color = PxColors.OnPrimary,
-                        fontSize = 13.sp,
-                        fontWeight = FontWeight.SemiBold
-                    )
-                }
+                Icon(
+                    imageVector = PxIcons.Plus,
+                    contentDescription = PxStr.addDebt,
+                    modifier = Modifier.size(16.dp)
+                )
+                Spacer(modifier = Modifier.width(6.dp))
+                Text(
+                    text = PxStr.addDebt,
+                    fontSize = 13.5.sp,
+                    fontWeight = FontWeight.SemiBold
+                )
             }
         }
     }
@@ -654,86 +654,69 @@ private fun DebtCard(
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     if (debt.customerPhone.isNotBlank()) {
-                        Surface(
+                        OutlinedButton(
+                            onClick = onRemindWa,
                             shape = RoundedCornerShape(10.dp),
-                            color = PxColors.SurfaceElevated,
-                            border = BorderStroke(1.dp, PxColors.Border),
+                            border = BorderStroke(1.dp, PxColors.RunningGreen.copy(alpha = 0.55f)),
+                            colors = ButtonDefaults.outlinedButtonColors(
+                                containerColor = PxColors.SurfaceElevated,
+                                contentColor = PxColors.TextPrimary
+                            ),
+                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 0.dp),
                             modifier = Modifier
                                 .weight(1f)
-                                .clickable(onClick = onRemindWa)
-                        ) {
-                            Row(
-                                modifier = Modifier.padding(vertical = 9.dp),
-                                horizontalArrangement = Arrangement.Center,
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Icon(
-                                    imageVector = PxIcons.Chat,
-                                    contentDescription = PxStr.remindWa,
-                                    tint = PxColors.RunningGreen,
-                                    modifier = Modifier.size(15.dp)
-                                )
-                                Spacer(modifier = Modifier.width(5.dp))
-                                Text(
-                                    text = "WA",
-                                    color = PxColors.TextPrimary,
-                                    fontSize = 12.5.sp,
-                                    fontWeight = FontWeight.SemiBold
-                                )
-                            }
-                        }
-                    }
-
-                    Surface(
-                        shape = RoundedCornerShape(10.dp),
-                        color = PxColors.Primary,
-                        modifier = Modifier
-                            .weight(if (debt.customerPhone.isNotBlank()) 1.5f else 1f)
-                            .clickable(onClick = onQuickPay)
-                    ) {
-                        Row(
-                            modifier = Modifier.padding(vertical = 9.dp),
-                            horizontalArrangement = Arrangement.Center,
-                            verticalAlignment = Alignment.CenterVertically
+                                .height(42.dp)
                         ) {
                             Icon(
-                                imageVector = PxIcons.Wallet,
-                                contentDescription = PxStr.recordPayment,
-                                tint = PxColors.OnPrimary,
+                                imageVector = PxIcons.Chat,
+                                contentDescription = PxStr.remindWa,
+                                tint = PxColors.RunningGreen,
                                 modifier = Modifier.size(15.dp)
                             )
                             Spacer(modifier = Modifier.width(5.dp))
-                            Text(
-                                text = PxStr.recordPayment,
-                                color = PxColors.OnPrimary,
-                                fontSize = 12.5.sp,
-                                fontWeight = FontWeight.SemiBold
-                            )
+                            Text("WA", fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold)
                         }
+                    }
+
+                    Button(
+                        onClick = onQuickPay,
+                        shape = RoundedCornerShape(10.dp),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = PxColors.Primary,
+                            contentColor = PxColors.OnPrimary
+                        ),
+                        elevation = ButtonDefaults.buttonElevation(defaultElevation = 2.dp),
+                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 0.dp),
+                        modifier = Modifier
+                            .weight(if (debt.customerPhone.isNotBlank()) 1.5f else 1f)
+                            .height(42.dp)
+                    ) {
+                        Icon(
+                            imageVector = PxIcons.Wallet,
+                            contentDescription = PxStr.recordPayment,
+                            modifier = Modifier.size(15.dp)
+                        )
+                        Spacer(modifier = Modifier.width(5.dp))
+                        Text(PxStr.recordPayment, fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold)
                     }
                 }
 
-                Spacer(modifier = Modifier.height(8.dp))
+                Spacer(modifier = Modifier.height(6.dp))
 
-                Surface(
+                OutlinedButton(
+                    onClick = onExtendDue,
                     shape = RoundedCornerShape(10.dp),
-                    color = PxColors.SurfaceElevated,
                     border = BorderStroke(1.dp, PxColors.Border),
+                    colors = ButtonDefaults.outlinedButtonColors(
+                        containerColor = PxColors.SurfaceElevated,
+                        contentColor = PxColors.TextSecondary
+                    ),
+                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 0.dp),
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clickable(onClick = onExtendDue)
+                        .height(38.dp)
                 ) {
-                    Box(
-                        modifier = Modifier.padding(vertical = 8.dp),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Text(
-                            text = PxStr.extendDue,
-                            color = PxColors.TextSecondary,
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.Medium
-                        )
-                    }
+                    Text(PxStr.extendDue, fontSize = 12.sp, fontWeight = FontWeight.Medium)
                 }
             }
         }

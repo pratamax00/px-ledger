@@ -32,6 +32,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
@@ -405,6 +406,7 @@ fun DebtFormSheet(
     var notes by remember(editing) { mutableStateOf(editing?.notes.orEmpty()) }
     var showTxPicker by remember { mutableStateOf(false) }
     var showDuePicker by remember { mutableStateOf(false) }
+    var confirmSave by remember { mutableStateOf(false) }
 
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
 
@@ -709,41 +711,68 @@ fun DebtFormSheet(
                 )
             }
 
-            Button(
-                onClick = {
-                    val amt = amountVal ?: return@Button
-                    val rate = if (interestChoice == "none") 0.0 else interestRate.toDoubleOrNull() ?: 0.0
-                    val type = if (rate > 0.0) "flat_percentage" else "none"
-                    if (editing == null) {
-                        onCreate(
-                            CreateDebtRequest(
-                                customerId = customerId,
-                                customerName = name.trim(),
-                                customerPhone = phone.trim(),
-                                principalAmount = amt,
-                                interestType = type,
-                                interestRate = rate,
-                                transactionDate = txDate.trim().ifBlank { null },
-                                dueDate = dueDate.trim().ifBlank { null },
-                                notes = notes.trim()
-                            )
+            if (confirmSave && amountVal != null) {
+                AlertDialog(
+                    onDismissRequest = { confirmSave = false },
+                    containerColor = PxColors.Surface,
+                    title = { Text(PxStr.confirmSaveDebtTitle, color = PxColors.TextPrimary, fontWeight = FontWeight.Bold) },
+                    text = {
+                        Text(
+                            text = "${name.trim()} · ${Formatters.formatRp(totalVal)}",
+                            color = PxColors.TextSecondary,
+                            fontSize = 13.5.sp
                         )
-                    } else {
-                        onUpdate(
-                            editing.id,
-                            UpdateDebtRequest(
-                                customerName = name.trim(),
-                                customerPhone = phone.trim(),
-                                principalAmount = amt,
-                                interestType = type,
-                                interestRate = rate,
-                                transactionDate = txDate.trim().ifBlank { null },
-                                dueDate = dueDate.trim().ifBlank { null },
-                                notes = notes.trim()
+                    },
+                    confirmButton = {
+                        Button(
+                            onClick = {
+                                confirmSave = false
+                                val rate = if (interestChoice == "none") 0.0 else interestRate.toDoubleOrNull() ?: 0.0
+                                val type = if (rate > 0.0) "flat_percentage" else "none"
+                                if (editing == null) {
+                                    onCreate(
+                                        CreateDebtRequest(
+                                            customerId = customerId,
+                                            customerName = name.trim(),
+                                            customerPhone = phone.trim(),
+                                            principalAmount = amountVal,
+                                            interestType = type,
+                                            interestRate = rate,
+                                            transactionDate = txDate.trim().ifBlank { null },
+                                            dueDate = dueDate.trim().ifBlank { null },
+                                            notes = notes.trim()
+                                        )
+                                    )
+                                } else {
+                                    onUpdate(
+                                        editing.id,
+                                        UpdateDebtRequest(
+                                            customerName = name.trim(),
+                                            customerPhone = phone.trim(),
+                                            principalAmount = amountVal,
+                                            interestType = type,
+                                            interestRate = rate,
+                                            transactionDate = txDate.trim().ifBlank { null },
+                                            dueDate = dueDate.trim().ifBlank { null },
+                                            notes = notes.trim()
+                                        )
+                                    )
+                                }
+                            },
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = PxColors.Primary,
+                                contentColor = PxColors.OnPrimary
                             )
-                        )
+                        ) { Text(PxStr.confirmProceed) }
+                    },
+                    dismissButton = {
+                        TextButton(onClick = { confirmSave = false }) { Text(PxStr.cancel, color = PxColors.TextSecondary) }
                     }
-                },
+                )
+            }
+
+            Button(
+                onClick = { confirmSave = true },
                 enabled = !isBusy && disabledReason == null,
                 shape = RoundedCornerShape(12.dp),
                 colors = ButtonDefaults.buttonColors(
@@ -884,6 +913,7 @@ fun PaySheet(
     var notes by remember { mutableStateOf("") }
     var proofUri by remember { mutableStateOf<Uri?>(null) }
     var showDatePicker by remember { mutableStateOf(false) }
+    var confirmAction by remember { mutableStateOf<String?>(null) }
 
     val context = LocalContext.current
     val proofPicker = rememberLauncherForActivityResult(
@@ -1321,21 +1351,58 @@ fun PaySheet(
                 }
             }
 
+            if (confirmAction != null) {
+                val isFull = confirmAction == "full"
+                val shownAmt = if (isFull) debt.remainingTotal else (parsedAmount ?: 0L)
+                AlertDialog(
+                    onDismissRequest = { confirmAction = null },
+                    containerColor = PxColors.Surface,
+                    title = {
+                        Text(
+                            text = if (isFull) PxStr.confirmPayFullTitle else PxStr.confirmPayTitle,
+                            color = PxColors.TextPrimary,
+                            fontWeight = FontWeight.Bold
+                        )
+                    },
+                    text = {
+                        Text(
+                            text = "${debt.customerName} · ${Formatters.formatRp(shownAmt)}",
+                            color = PxColors.TextSecondary,
+                            fontSize = 13.5.sp
+                        )
+                    },
+                    confirmButton = {
+                        Button(
+                            onClick = {
+                                confirmAction = null
+                                onSubmit(
+                                    CreatePaymentRequest(
+                                        amount = if (isFull) null else parsedAmount,
+                                        payFull = isFull,
+                                        paymentDate = date.trim().ifBlank { null },
+                                        paymentMethod = method,
+                                        notes = composedNotes()
+                                    ),
+                                    proofUri
+                                )
+                            },
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = if (isFull) PxColors.RunningGreen else PxColors.Primary,
+                                contentColor = PxColors.OnPrimary
+                            )
+                        ) { Text(PxStr.confirmProceed) }
+                    },
+                    dismissButton = {
+                        TextButton(onClick = { confirmAction = null }) {
+                            Text(PxStr.cancel, color = PxColors.TextSecondary)
+                        }
+                    }
+                )
+            }
+
             // Aksi utama: Simpan (penuh), lalu di bawahnya Lunasi Semua terpisah
             Button(
-                onClick = {
-                    val amt = parsedAmount ?: return@Button
-                    onSubmit(
-                        CreatePaymentRequest(
-                            amount = amt,
-                            payFull = false,
-                            paymentDate = date.trim().ifBlank { null },
-                            paymentMethod = method,
-                            notes = composedNotes()
-                        ),
-                        proofUri
-                    )
-                },
+                onClick = { confirmAction = "partial" },
                 enabled = !isBusy && parsedAmount != null,
                 shape = RoundedCornerShape(12.dp),
                 colors = ButtonDefaults.buttonColors(
@@ -1362,17 +1429,7 @@ fun PaySheet(
             HorizontalDivider(color = PxColors.Divider)
 
             OutlinedButton(
-                onClick = {
-                    onSubmit(
-                        CreatePaymentRequest(
-                            payFull = true,
-                            paymentDate = date.trim().ifBlank { null },
-                            paymentMethod = method,
-                            notes = composedNotes()
-                        ),
-                        proofUri
-                    )
-                },
+                onClick = { confirmAction = "full" },
                 enabled = !isBusy,
                 shape = RoundedCornerShape(12.dp),
                 border = BorderStroke(1.dp, PxColors.RunningGreen),

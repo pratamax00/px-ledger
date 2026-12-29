@@ -124,7 +124,14 @@ data class PxStrings(
     val changelogTitle: String,
     val quickActionsTitle: String,
     val quickPayMenu: String,
-    val quickExtendMenu: String
+    val quickExtendMenu: String,
+    val navHistory: String,
+    val historyTitle: String,
+    val historyEmpty: String,
+    val confirmPayTitle: String,
+    val confirmPayFullTitle: String,
+    val confirmSaveDebtTitle: String,
+    val confirmProceed: String
 )
 
 private val IdStrings = PxStrings(
@@ -244,7 +251,14 @@ private val IdStrings = PxStrings(
     changelogTitle = "Riwayat Pembaruan",
     quickActionsTitle = "Aksi Cepat",
     quickPayMenu = "Catat Cicilan",
-    quickExtendMenu = "Perpanjang Tempo"
+    quickExtendMenu = "Perpanjang Tempo",
+    navHistory = "Riwayat",
+    historyTitle = "Riwayat Transaksi",
+    historyEmpty = "Belum ada riwayat cicilan.",
+    confirmPayTitle = "Simpan Cicilan?",
+    confirmPayFullTitle = "Lunasi Semua Hutang?",
+    confirmSaveDebtTitle = "Simpan Catatan Hutang?",
+    confirmProceed = "Ya, Lanjutkan"
 )
 
 private val EnStrings = PxStrings(
@@ -364,7 +378,14 @@ private val EnStrings = PxStrings(
     changelogTitle = "Changelog",
     quickActionsTitle = "Quick Actions",
     quickPayMenu = "Record Payment",
-    quickExtendMenu = "Extend Due Date"
+    quickExtendMenu = "Extend Due Date",
+    navHistory = "History",
+    historyTitle = "Transaction History",
+    historyEmpty = "No payment history yet.",
+    confirmPayTitle = "Save Payment?",
+    confirmPayFullTitle = "Pay Full Balance?",
+    confirmSaveDebtTitle = "Save Debt Record?",
+    confirmProceed = "Yes, Proceed"
 )
 
 val LocalPxStrings = staticCompositionLocalOf { IdStrings }

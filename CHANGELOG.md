@@ -2,6 +2,13 @@
 
 Semua perubahan penting pada proyek ini dicatat di berkas ini.
 
+## [v0.9.0] — 2026-12-30
+
+- **Tab Riwayat Transaksi di Navbar:** Tab baru `Riwayat` menampilkan seluruh cicilan dari semua hutang urut terbaru (tanggal bayar + nominal + porsi bunga/pokok + catatan); klik item langsung buka detail hutangnya.
+- **Konfirmasi Simpan & Lunasi Semua:** Klik `Simpan` (hutang baru/ubah), `Simpan` (cicilan), atau `Lunasi Semua` kini memunculkan dialog konfirmasi berisi nama & nominal sebelum dikirim ke server.
+- **Tombol Pakai Komponen Button Asli:** `Tambah Hutang`, `WA`, `Catat Cicilan`, dan `Perpanjang Tempo` memakai `Button`/`OutlinedButton` Material 3 lengkap dengan ripple dan elevasi; tombol refresh di header kanan atas diberi kotak tombol berborder.
+- **Logo Header Disempurnakan:** `PxCompactLogo` dirapikan ukurannya (`44dp`, radius `12dp`, garis teks pas).
+
 ## [v0.8.0] — 2026-12-30
 
 - **Perpanjangan Tempo + Opsi Tambah Bunga (Flat Pokok):** Di sheet `Perpanjang Tempo`, tersedia chip `+5%`, `+10%`, atau `Lainnya` yang dihitung flat dari nominal pokok saja (bukan berbunga majemuk).

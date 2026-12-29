@@ -86,6 +86,7 @@ import com.pratamax.pxledger.ui.components.PxCompactLogo
 import com.pratamax.pxledger.ui.components.PxIcons
 import com.pratamax.pxledger.ui.components.PxSplashScreen
 import com.pratamax.pxledger.ui.screens.DebtsScreen
+import com.pratamax.pxledger.ui.screens.HistoryScreen
 import com.pratamax.pxledger.ui.screens.LoginScreen
 import com.pratamax.pxledger.ui.screens.PeopleScreen
 import com.pratamax.pxledger.ui.screens.SettingsScreen
@@ -96,7 +97,7 @@ import com.pratamax.pxledger.ui.theme.PxStr
 import kotlinx.coroutines.launch
 import java.io.File
 
-private enum class LedgerTab { DEBTS, PEOPLE, SETTINGS }
+private enum class LedgerTab { DEBTS, HISTORY, PEOPLE, SETTINGS }
 
 @Composable
 fun PxLedgerApp(
@@ -277,12 +278,21 @@ fun PxLedgerApp(
                                                 .size(18.dp)
                                         )
                                     }
-                                    IconButton(onClick = { reloadDashboard() }) {
-                                        Icon(
-                                            imageVector = PxIcons.Refresh,
-                                            contentDescription = strings.refresh,
-                                            tint = PxColors.TextSecondary
-                                        )
+                                    Surface(
+                                        onClick = { reloadDashboard() },
+                                        shape = RoundedCornerShape(11.dp),
+                                        color = PxColors.Surface,
+                                        border = BorderStroke(1.dp, PxColors.Border),
+                                        modifier = Modifier.size(40.dp)
+                                    ) {
+                                        Box(contentAlignment = Alignment.Center) {
+                                            Icon(
+                                                imageVector = PxIcons.Refresh,
+                                                contentDescription = strings.refresh,
+                                                tint = PxColors.TextPrimary,
+                                                modifier = Modifier.size(19.dp)
+                                            )
+                                        }
                                     }
                                 }
 
@@ -421,7 +431,14 @@ fun PxLedgerApp(
                                     selected = activeTab == LedgerTab.DEBTS,
                                     onClick = { activeTab = LedgerTab.DEBTS },
                                     icon = { Icon(PxIcons.Receipt, contentDescription = strings.navDebts) },
-                                    label = { Text(strings.navDebts, fontSize = 11.5.sp) },
+                                    label = { Text(strings.navDebts, fontSize = 11.sp) },
+                                    colors = navColors
+                                )
+                                NavigationBarItem(
+                                    selected = activeTab == LedgerTab.HISTORY,
+                                    onClick = { activeTab = LedgerTab.HISTORY },
+                                    icon = { Icon(PxIcons.History, contentDescription = strings.navHistory) },
+                                    label = { Text(strings.navHistory, fontSize = 11.sp) },
                                     colors = navColors
                                 )
                                 NavigationBarItem(
@@ -465,6 +482,10 @@ fun PxLedgerApp(
                                                 }.onFailure { showSnack("Tidak dapat membuka WhatsApp.") }
                                             }
                                         }
+                                    )
+                                    LedgerTab.HISTORY -> HistoryScreen(
+                                        dashboard = dashboard,
+                                        onOpenDebt = { detailDebtId = it.id }
                                     )
                                     LedgerTab.PEOPLE -> PeopleScreen(
                                         customers = dashboard?.customers.orEmpty(),

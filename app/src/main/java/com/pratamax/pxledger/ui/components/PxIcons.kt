@@ -272,6 +272,23 @@ object PxIcons {
         }
     }
 
+    val History: ImageVector by lazy {
+        strokeIcon("History") {
+            strokePath {
+                moveTo(12f, 20f)
+                curveTo(16.4f, 20f, 20f, 16.4f, 20f, 12f)
+                curveTo(20f, 7.6f, 16.4f, 4f, 12f, 4f)
+                curveTo(8.5f, 4f, 5.5f, 6.3f, 4.4f, 9.5f)
+                moveTo(4f, 5.5f)
+                lineTo(4.4f, 9.5f)
+                lineTo(8.4f, 9.1f)
+                moveTo(12f, 8f)
+                verticalLineTo(12.2f)
+                lineTo(15f, 14f)
+            }
+        }
+    }
+
     private fun strokeIcon(name: String, block: ImageVector.Builder.() -> Unit): ImageVector =
         ImageVector.Builder(
             name = name,

@@ -96,30 +96,31 @@ fun PxMonogramCanvas(modifier: Modifier = Modifier) {
 /**
  * 1:1 Compact Header Logo per PX Suite BRAND-GUIDELINES.md (42dp x 42dp, radius 11dp).
  *
- * Menyamakan tampilan dengan ikon aplikasi (`ic_launcher_foreground.xml`): bingkai tipis,
- * monogram PX dengan sayap kanan atas/bawah abu-abu, serta wordmark `LEDGER` di bawah.
+ * Proporsi & posisi disamakan persis dengan `ic_launcher_foreground.xml` dan `PxSplashLogo`:
+ * bingkai tipis di dalam kotak hitam, monogram PX di atas, wordmark `LEDGER` di bawah.
  */
 @Composable
 fun PxCompactLogo(modifier: Modifier = Modifier) {
     Box(
         modifier = modifier
-            .size(42.dp)
-            .clip(RoundedCornerShape(11.dp))
+            .size(44.dp)
+            .clip(RoundedCornerShape(12.dp))
             .background(Color.Black)
-            .border(1.dp, Color(0xFF262626), RoundedCornerShape(11.dp)),
+            .border(1.dp, Color(0xFF262626), RoundedCornerShape(12.dp)),
         contentAlignment = Alignment.Center
     ) {
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center
         ) {
-            PxMonogramCanvas(modifier = Modifier.size(width = 24.dp, height = 17.dp))
+            PxMonogramCanvas(modifier = Modifier.size(width = 24.dp, height = 16.dp))
             Spacer(modifier = Modifier.height(2.dp))
             Text(
                 text = "LEDGER",
-                fontSize = 6.sp,
+                fontSize = 5.5.sp,
                 fontWeight = FontWeight.Bold,
-                letterSpacing = 1.1.sp,
+                letterSpacing = 1.2.sp,
+                lineHeight = 6.sp,
                 color = Color(0xFFD4D4D8)
             )
         }
