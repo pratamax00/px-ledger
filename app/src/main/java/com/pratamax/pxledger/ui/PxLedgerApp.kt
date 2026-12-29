@@ -67,6 +67,7 @@ import com.pratamax.pxledger.data.DebtDto
 import com.pratamax.pxledger.data.GoBackApiClient
 import com.pratamax.pxledger.data.LedgerPrefsStore
 import com.pratamax.pxledger.data.PaymentDto
+import com.pratamax.pxledger.data.ProofStore
 import com.pratamax.pxledger.ui.components.CustomerEditSheet
 import com.pratamax.pxledger.ui.components.DebtDetailSheet
 import com.pratamax.pxledger.ui.components.DebtFormSheet
@@ -97,6 +98,7 @@ fun PxLedgerApp(
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val snackbarHostState = remember { SnackbarHostState() }
+    val proofStore = remember { ProofStore(context) }
 
     var prefs by remember { mutableStateOf(prefsStore.load()) }
     var isBooting by remember { mutableStateOf(true) }
@@ -546,13 +548,23 @@ fun PxLedgerApp(
                     if (payTarget != null) {
                         PaySheet(
                             debt = payTarget,
+                            banks = prefs.banks,
                             isBusy = isMutating,
                             onDismiss = { payingDebt = null },
-                            onSubmit = { req ->
+                            onAddBank = { name ->
+                                if (prefs.banks.none { it.equals(name, ignoreCase = true) }) {
+                                    prefs = prefs.copy(banks = prefs.banks + name)
+                                    prefsStore.save(prefs)
+                                }
+                            },
+                            onSubmit = { req, proofUri ->
                                 scope.launch {
                                     isMutating = true
                                     apiClient.createPayment(prefs.sessionToken, payTarget.id, req)
-                                        .onSuccess {
+                                        .onSuccess { paymentId ->
+                                            if (proofUri != null) {
+                                                proofStore.save(paymentId, proofUri)
+                                            }
                                             payingDebt = null
                                             showSnack("Cicilan tercatat.")
                                             reloadDashboard()

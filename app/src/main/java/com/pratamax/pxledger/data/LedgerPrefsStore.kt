@@ -2,6 +2,7 @@ package com.pratamax.pxledger.data
 
 import android.content.Context
 import androidx.compose.runtime.Immutable
+import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
 
@@ -11,10 +12,14 @@ data class LedgerPrefs(
     val themeMode: String = "AMOLED",
     val language: String = "id",
     val sessionToken: String = "",
-    val username: String = ""
+    val username: String = "",
+    val banks: List<String> = DEFAULT_BANKS
 ) {
     companion object {
         const val CURRENT_SCHEMA_VERSION = 1
+        val DEFAULT_BANKS = listOf(
+            "BCA", "BRI", "BNI", "Mandiri", "BSI", "BJB", "DANA", "OVO", "GoPay", "ShopeePay"
+        )
     }
 }
 
@@ -32,7 +37,15 @@ class LedgerPrefsStore(context: Context) {
                 themeMode = json.optString("themeMode", "AMOLED").ifBlank { "AMOLED" },
                 language = json.optString("language", "id").ifBlank { "id" },
                 sessionToken = json.optString("sessionToken", ""),
-                username = json.optString("username", "")
+                username = json.optString("username", ""),
+                banks = json.optJSONArray("banks")?.let { arr ->
+                    buildList {
+                        for (i in 0 until arr.length()) {
+                            val name = arr.optString(i, "").trim()
+                            if (name.isNotEmpty()) add(name)
+                        }
+                    }
+                }?.takeIf { it.isNotEmpty() } ?: LedgerPrefs.DEFAULT_BANKS
             )
         }.getOrElse { LedgerPrefs() }
     }
@@ -45,6 +58,7 @@ class LedgerPrefsStore(context: Context) {
             put("language", prefs.language)
             put("sessionToken", prefs.sessionToken)
             put("username", prefs.username)
+            put("banks", JSONArray(prefs.banks))
         }
         val tmp = File(prefsFile.parentFile, "${prefsFile.name}.tmp")
         tmp.writeText(json.toString(), Charsets.UTF_8)

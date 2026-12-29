@@ -2,6 +2,15 @@
 
 Semua perubahan penting pada proyek ini dicatat di berkas ini.
 
+## [v0.6.0] — 2026-12-30
+
+- **Nominal Cicilan Mulai Kosong:** Form cicilan tidak lagi terisi otomatis sebesar sisa hutang — pengguna mengetik sendiri atau pakai chip `25%` / `50%` / `75%` / `100%`.
+- **Pilih Bank untuk Transfer:** Metode transfer kini punya daftar bank/e-wallet (BCA, BRI, BNI, Mandiri, BSI, BJB, DANA, OVO, GoPay, ShopeePay) plus tombol `Tambah Bank` untuk menambah yang belum ada; daftar disimpan di preferensi lokal dan nama bank ikut masuk catatan cicilan.
+- **Bukti Pembayaran:** Bisa memilih screenshot bukti transfer, melihat pratinjaunya, dan menyimpannya lokal di `filesDir/proofs/pay-<id>.jpg` setelah cicilan tersimpan.
+- **Urutan Awal:** Daftar hutang dibuka dengan urutan `Terbaru`.
+- **Filter Tidak Ganda:** Chip `Aktif` / `Telat` / `Segera` di bawah pencarian dihapus — status itu sudah diwakili pil ringkasan di atas; chip tinggal `Lunas` dan `Semua`.
+- **Kartu Hutang Dirapikan:** Nominal sisa dan terbayar dipisah kolom, progress bar dengan persentase, tombol aksi turun ke baris sendiri.
+
 ## [v0.5.0] — 2026-12-30
 
 - **Tombol Dipisah:** `Lunasi Semua` tidak lagi berdampingan dengan `Simpan` — Simpan jadi tombol utama selebar kartu, Lunasi Semua turun ke bawah garis pemisah dan menampilkan nominal sisa.

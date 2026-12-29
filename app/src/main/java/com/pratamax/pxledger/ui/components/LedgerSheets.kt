@@ -1,5 +1,15 @@
 package com.pratamax.pxledger.ui.components
 
+import android.graphics.BitmapFactory
+import android.net.Uri
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.Image
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -784,15 +794,36 @@ private fun QuickChip(label: String, onClick: () -> Unit) {
 @Composable
 fun PaySheet(
     debt: DebtDto,
+    banks: List<String>,
     isBusy: Boolean,
     onDismiss: () -> Unit,
-    onSubmit: (CreatePaymentRequest) -> Unit
+    onAddBank: (String) -> Unit,
+    onSubmit: (CreatePaymentRequest, Uri?) -> Unit
 ) {
-    var amount by remember(debt) { mutableStateOf(debt.remainingTotal.toString()) }
+    var amount by remember(debt) { mutableStateOf("") }
     var method by remember { mutableStateOf("cash") }
+    var bank by remember(banks) { mutableStateOf(banks.firstOrNull().orEmpty()) }
+    var showAddBank by remember { mutableStateOf(false) }
+    var newBank by remember { mutableStateOf("") }
     var date by remember { mutableStateOf(Formatters.todayIso()) }
     var notes by remember { mutableStateOf("") }
+    var proofUri by remember { mutableStateOf<Uri?>(null) }
     var showDatePicker by remember { mutableStateOf(false) }
+
+    val context = LocalContext.current
+    val proofPicker = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.PickVisualMedia()
+    ) { uri -> if (uri != null) proofUri = uri }
+
+    val proofBitmap = remember(proofUri) {
+        proofUri?.let { uri ->
+            runCatching {
+                context.contentResolver.openInputStream(uri)?.use { stream ->
+                    BitmapFactory.decodeStream(stream)
+                }
+            }.getOrNull()
+        }
+    }
 
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
 
@@ -813,6 +844,14 @@ fun PaySheet(
             }
         ) { DatePicker(state = pickerState) }
     }
+
+    fun composedNotes(): String {
+        val base = notes.trim()
+        return if (method == "bank_transfer" && bank.isNotBlank()) {
+            if (base.isEmpty()) bank else "$bank · $base"
+        } else base
+    }
+
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
@@ -839,10 +878,31 @@ fun PaySheet(
                 fontSize = 12.5.sp
             )
 
+            val remInterest = Formatters.remainingInterest(debt)
+            val remPrincipal = Formatters.remainingPrincipal(debt)
+
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(10.dp),
+                color = PxColors.SurfaceElevated,
+                border = BorderStroke(1.dp, PxColors.Border)
+            ) {
+                Column(
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    if (remInterest > 0L) {
+                        DetailRow(PxStr.remainingInterestLabel, Formatters.formatRp(remInterest))
+                    }
+                    DetailRow(PxStr.remainingPrincipalLabel, Formatters.formatRp(remPrincipal))
+                }
+            }
+
             OutlinedTextField(
                 value = amount,
                 onValueChange = { amount = it.filter { ch -> ch.isDigit() } },
                 label = { Text(PxStr.paymentAmount) },
+                placeholder = { Text("0", fontSize = 13.sp, color = PxColors.TextMuted) },
                 singleLine = true,
                 visualTransformation = ThousandSeparatorTransformation,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
@@ -866,8 +926,6 @@ fun PaySheet(
             }
 
             val parsedAmount = Formatters.parsePositiveAmount(amount)
-            val remInterest = Formatters.remainingInterest(debt)
-            val remPrincipal = Formatters.remainingPrincipal(debt)
             if (parsedAmount != null) {
                 val split = Formatters.splitPayment(parsedAmount, remInterest, remPrincipal)
                 val leftAfter = (debt.remainingTotal - parsedAmount).coerceAtLeast(0L)
@@ -887,11 +945,6 @@ fun PaySheet(
                             fontSize = 12.sp,
                             fontWeight = FontWeight.SemiBold
                         )
-                        if (remInterest > 0L) {
-                            DetailRow(PxStr.remainingInterestLabel, Formatters.formatRp(remInterest))
-                        }
-                        DetailRow(PxStr.remainingPrincipalLabel, Formatters.formatRp(remPrincipal))
-                        HorizontalDivider(color = PxColors.Divider)
                         SplitRow(PxStr.toInterest, split.interestPart, PxColors.Warning)
                         SplitRow(PxStr.toPrincipal, split.principalPart, PxColors.Primary)
                         HorizontalDivider(color = PxColors.Divider)
@@ -946,6 +999,77 @@ fun PaySheet(
                 }
             }
 
+            if (method == "bank_transfer") {
+                Text(
+                    text = PxStr.bankLabel,
+                    color = PxColors.TextMuted,
+                    fontSize = 11.5.sp,
+                    fontWeight = FontWeight.SemiBold
+                )
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    banks.forEach { name ->
+                        val selected = bank == name
+                        Surface(
+                            modifier = Modifier.clickable { bank = name },
+                            shape = RoundedCornerShape(9.dp),
+                            color = if (selected) PxColors.Primary else PxColors.SurfaceElevated,
+                            border = BorderStroke(1.dp, if (selected) PxColors.Primary else PxColors.Border)
+                        ) {
+                            Text(
+                                text = name,
+                                color = if (selected) PxColors.OnPrimary else PxColors.TextSecondary,
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.Medium,
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
+                            )
+                        }
+                    }
+                    QuickChip(PxStr.addBank) { showAddBank = !showAddBank }
+                }
+
+                if (showAddBank) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        OutlinedTextField(
+                            value = newBank,
+                            onValueChange = { newBank = it },
+                            label = { Text(PxStr.bankNameHint) },
+                            singleLine = true,
+                            colors = sheetFieldColors(),
+                            shape = RoundedCornerShape(10.dp),
+                            modifier = Modifier.weight(1f)
+                        )
+                        Button(
+                            onClick = {
+                                val name = newBank.trim()
+                                if (name.isNotEmpty()) {
+                                    onAddBank(name)
+                                    bank = name
+                                    newBank = ""
+                                    showAddBank = false
+                                }
+                            },
+                            enabled = newBank.isNotBlank(),
+                            shape = RoundedCornerShape(10.dp),
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = PxColors.Primary,
+                                contentColor = PxColors.OnPrimary
+                            )
+                        ) {
+                            Text(PxStr.save, fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold)
+                        }
+                    }
+                }
+            }
+
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -970,6 +1094,57 @@ fun PaySheet(
                 modifier = Modifier.fillMaxWidth()
             )
 
+            Text(
+                text = PxStr.proofLabel,
+                color = PxColors.TextMuted,
+                fontSize = 11.5.sp,
+                fontWeight = FontWeight.SemiBold
+            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                OutlinedButton(
+                    onClick = {
+                        proofPicker.launch(
+                            PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
+                        )
+                    },
+                    shape = RoundedCornerShape(10.dp),
+                    border = BorderStroke(1.dp, PxColors.Border),
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Text(
+                        text = if (proofUri == null) PxStr.pickProof else PxStr.changeProof,
+                        color = PxColors.TextPrimary,
+                        fontSize = 12.5.sp
+                    )
+                }
+                if (proofUri != null) {
+                    OutlinedButton(
+                        onClick = { proofUri = null },
+                        shape = RoundedCornerShape(10.dp),
+                        border = BorderStroke(1.dp, PxColors.Destructive.copy(alpha = 0.5f)),
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        Text(PxStr.delete, color = PxColors.Destructive, fontSize = 12.5.sp)
+                    }
+                }
+            }
+            if (proofBitmap != null) {
+                Image(
+                    bitmap = proofBitmap.asImageBitmap(),
+                    contentDescription = PxStr.proofLabel,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(150.dp)
+                        .clip(RoundedCornerShape(10.dp))
+                )
+            }
+
+            Spacer(modifier = Modifier.height(4.dp))
+
             Button(
                 onClick = {
                     val amt = parsedAmount ?: return@Button
@@ -979,8 +1154,9 @@ fun PaySheet(
                             payFull = false,
                             paymentDate = date.trim().ifBlank { null },
                             paymentMethod = method,
-                            notes = notes.trim()
-                        )
+                            notes = composedNotes()
+                        ),
+                        proofUri
                     )
                 },
                 enabled = !isBusy && parsedAmount != null,
@@ -1013,8 +1189,9 @@ fun PaySheet(
                             payFull = true,
                             paymentDate = date.trim().ifBlank { null },
                             paymentMethod = method,
-                            notes = notes.trim()
-                        )
+                            notes = composedNotes()
+                        ),
+                        proofUri
                     )
                 },
                 enabled = !isBusy,

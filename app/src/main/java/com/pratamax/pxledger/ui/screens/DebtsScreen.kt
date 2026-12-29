@@ -70,7 +70,7 @@ fun DebtsScreen(
     modifier: Modifier = Modifier
 ) {
     var filter by remember { mutableStateOf(DebtFilter.ACTIVE) }
-    var sort by remember { mutableStateOf(DebtSort.DUE) }
+    var sort by remember { mutableStateOf(DebtSort.RECENT) }
     var query by remember { mutableStateOf("") }
 
     val summary = dashboard?.summary
@@ -183,9 +183,6 @@ fun DebtsScreen(
                         horizontalArrangement = Arrangement.spacedBy(6.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        FilterChipItem(PxStr.filterActive, filter == DebtFilter.ACTIVE) { filter = DebtFilter.ACTIVE }
-                        FilterChipItem(PxStr.overdueLabel, filter == DebtFilter.OVERDUE) { filter = DebtFilter.OVERDUE }
-                        FilterChipItem(PxStr.dueSoonLabel, filter == DebtFilter.SOON) { filter = DebtFilter.SOON }
                         FilterChipItem(PxStr.filterPaid, filter == DebtFilter.PAID) { filter = DebtFilter.PAID }
                         FilterChipItem(PxStr.filterAll, filter == DebtFilter.ALL) { filter = DebtFilter.ALL }
                     }
@@ -475,17 +472,21 @@ private fun DebtCard(
         DueTone.NORMAL -> PxColors.TextSecondary
         DueTone.NONE -> PxColors.TextMuted
     }
+    val isPaid = debt.status == "paid"
     val progressTarget = if (debt.totalAmount > 0L) {
         (debt.paidTotal.toFloat() / debt.totalAmount.toFloat()).coerceIn(0f, 1f)
     } else 0f
-    val progress by animateFloatAsState(targetValue = progressTarget, label = "debtProgress")
+    val progress by animateFloatAsState(
+        targetValue = if (isPaid) 1f else progressTarget,
+        label = "debtProgress"
+    )
 
     Surface(
         modifier = modifier
             .fillMaxWidth()
             .animateContentSize()
             .clickable(onClick = onClick),
-        shape = RoundedCornerShape(14.dp),
+        shape = RoundedCornerShape(16.dp),
         color = PxColors.Surface,
         border = BorderStroke(
             width = 1.dp,
@@ -493,21 +494,18 @@ private fun DebtCard(
         )
     ) {
         Column(modifier = Modifier.padding(14.dp)) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
                 Box(
                     modifier = Modifier
-                        .size(36.dp)
-                        .clip(RoundedCornerShape(10.dp))
+                        .size(40.dp)
+                        .clip(RoundedCornerShape(12.dp))
                         .background(PxColors.SurfaceElevated),
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
                         text = Formatters.initials(debt.customerName),
                         color = PxColors.TextPrimary,
-                        fontSize = 12.sp,
+                        fontSize = 13.sp,
                         fontWeight = FontWeight.Bold
                     )
                 }
@@ -518,7 +516,7 @@ private fun DebtCard(
                     Text(
                         text = debt.customerName,
                         color = PxColors.TextPrimary,
-                        fontSize = 14.5.sp,
+                        fontSize = 15.sp,
                         fontWeight = FontWeight.SemiBold,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
@@ -532,109 +530,137 @@ private fun DebtCard(
                 }
 
                 Surface(
-                    shape = RoundedCornerShape(6.dp),
+                    shape = RoundedCornerShape(7.dp),
                     color = badgeColor.copy(alpha = 0.14f)
                 ) {
                     Text(
                         text = badge.label,
                         color = badgeColor,
-                        fontSize = 11.sp,
+                        fontSize = 11.5.sp,
                         fontWeight = FontWeight.SemiBold,
-                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                    )
+                }
+            }
+
+            Spacer(modifier = Modifier.height(12.dp))
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.Bottom
+            ) {
+                Column {
+                    Text(
+                        text = PxStr.remainingShort,
+                        color = PxColors.TextMuted,
+                        fontSize = 11.5.sp
+                    )
+                    Text(
+                        text = if (isPaid) PxStr.paidLabel else Formatters.formatRp(debt.remainingTotal),
+                        color = if (isPaid) PxColors.RunningGreen else PxColors.TextPrimary,
+                        fontSize = 20.sp,
+                        fontWeight = FontWeight.Bold,
+                        fontFamily = PxFonts.Mono
+                    )
+                }
+                Column(horizontalAlignment = Alignment.End) {
+                    Text(
+                        text = PxStr.paidLabel,
+                        color = PxColors.TextMuted,
+                        fontSize = 11.5.sp
+                    )
+                    Text(
+                        text = Formatters.formatRp(debt.paidTotal),
+                        color = PxColors.TextSecondary,
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        fontFamily = PxFonts.Mono
                     )
                 }
             }
 
             Spacer(modifier = Modifier.height(10.dp))
 
-            Column {
-                Text(
-                    text = if (debt.status == "paid") PxStr.paidLabel else Formatters.formatRp(debt.remainingTotal),
-                    color = if (debt.status == "paid") PxColors.RunningGreen else PxColors.TextPrimary,
-                    fontSize = 18.sp,
-                    fontWeight = FontWeight.Bold,
-                    fontFamily = PxFonts.Mono
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                LinearProgressIndicator(
+                    progress = { progress },
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(5.dp)
+                        .clip(RoundedCornerShape(3.dp)),
+                    color = PxColors.RunningGreen,
+                    trackColor = PxColors.SurfaceElevated
                 )
+                Spacer(modifier = Modifier.width(8.dp))
                 Text(
-                    text = "${Formatters.formatRp(debt.paidTotal)} / ${Formatters.formatRp(debt.totalAmount)}",
-                    color = PxColors.TextMuted,
+                    text = "${(progress * 100).toInt()}%",
+                    color = PxColors.TextSecondary,
                     fontSize = 12.sp,
+                    fontWeight = FontWeight.SemiBold,
                     fontFamily = PxFonts.Mono
                 )
             }
 
-            if (debt.status != "paid") {
-                Spacer(modifier = Modifier.height(8.dp))
+            if (!isPaid) {
+                Spacer(modifier = Modifier.height(12.dp))
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.End)
+                    horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End)
                 ) {
-                        if (debt.customerPhone.isNotBlank()) {
-                            Surface(
-                                shape = RoundedCornerShape(9.dp),
-                                color = PxColors.SurfaceElevated,
-                                border = BorderStroke(1.dp, PxColors.Border),
-                                modifier = Modifier.clickable(onClick = onRemindWa)
-                            ) {
-                                Row(
-                                    modifier = Modifier.padding(horizontal = 9.dp, vertical = 6.dp),
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    Icon(
-                                        imageVector = PxIcons.Chat,
-                                        contentDescription = PxStr.remindWa,
-                                        tint = PxColors.RunningGreen,
-                                        modifier = Modifier.size(14.dp)
-                                    )
-                                    Spacer(modifier = Modifier.width(4.dp))
-                                    Text(
-                                        text = "WA",
-                                        color = PxColors.TextPrimary,
-                                        fontSize = 12.sp,
-                                        fontWeight = FontWeight.SemiBold
-                                    )
-                                }
-                            }
-                        }
-
+                    if (debt.customerPhone.isNotBlank()) {
                         Surface(
-                            shape = RoundedCornerShape(9.dp),
-                            color = PxColors.Primary,
-                            modifier = Modifier.clickable(onClick = onQuickPay)
+                            shape = RoundedCornerShape(10.dp),
+                            color = PxColors.SurfaceElevated,
+                            border = BorderStroke(1.dp, PxColors.Border),
+                            modifier = Modifier.clickable(onClick = onRemindWa)
                         ) {
                             Row(
-                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Icon(
-                                    imageVector = PxIcons.Wallet,
-                                    contentDescription = PxStr.recordPayment,
-                                    tint = PxColors.OnPrimary,
-                                    modifier = Modifier.size(14.dp)
+                                    imageVector = PxIcons.Chat,
+                                    contentDescription = PxStr.remindWa,
+                                    tint = PxColors.RunningGreen,
+                                    modifier = Modifier.size(15.dp)
                                 )
-                                Spacer(modifier = Modifier.width(4.dp))
+                                Spacer(modifier = Modifier.width(5.dp))
                                 Text(
-                                    text = PxStr.recordPayment,
-                                    color = PxColors.OnPrimary,
+                                    text = "WA",
+                                    color = PxColors.TextPrimary,
                                     fontSize = 12.sp,
                                     fontWeight = FontWeight.SemiBold
                                 )
                             }
                         }
                     }
-                }
 
-            if (debt.paidTotal > 0L && debt.status != "paid") {
-                Spacer(modifier = Modifier.height(8.dp))
-                LinearProgressIndicator(
-                    progress = { progress },
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(4.dp)
-                        .clip(RoundedCornerShape(2.dp)),
-                    color = PxColors.RunningGreen,
-                    trackColor = PxColors.SurfaceElevated
-                )
+                    Surface(
+                        shape = RoundedCornerShape(10.dp),
+                        color = PxColors.Primary,
+                        modifier = Modifier.clickable(onClick = onQuickPay)
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Icon(
+                                imageVector = PxIcons.Wallet,
+                                contentDescription = PxStr.recordPayment,
+                                tint = PxColors.OnPrimary,
+                                modifier = Modifier.size(15.dp)
+                            )
+                            Spacer(modifier = Modifier.width(5.dp))
+                            Text(
+                                text = PxStr.recordPayment,
+                                color = PxColors.OnPrimary,
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                        }
+                    }
+                }
             }
         }
     }

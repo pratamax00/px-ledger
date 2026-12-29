@@ -97,7 +97,14 @@ data class PxStrings(
     val paymentDate: String,
     val dueToday: String,
     val dueInDays: String,
-    val dueOverdue: String
+    val dueOverdue: String,
+    val bankLabel: String,
+    val addBank: String,
+    val bankNameHint: String,
+    val proofLabel: String,
+    val pickProof: String,
+    val changeProof: String,
+    val remainingShort: String
 )
 
 private val IdStrings = PxStrings(
@@ -190,7 +197,14 @@ private val IdStrings = PxStrings(
     paymentDate = "Tanggal Bayar",
     dueToday = "Hari ini",
     dueInDays = "%d hari lagi",
-    dueOverdue = "telat %d hari"
+    dueOverdue = "telat %d hari",
+    bankLabel = "Bank",
+    addBank = "Tambah Bank",
+    bankNameHint = "Nama bank / e-wallet",
+    proofLabel = "Bukti Pembayaran",
+    pickProof = "Pilih Gambar",
+    changeProof = "Ganti",
+    remainingShort = "Sisa"
 )
 
 private val EnStrings = PxStrings(
@@ -283,7 +297,14 @@ private val EnStrings = PxStrings(
     paymentDate = "Payment Date",
     dueToday = "Today",
     dueInDays = "in %d days",
-    dueOverdue = "%d days late"
+    dueOverdue = "%d days late",
+    bankLabel = "Bank",
+    addBank = "Add Bank",
+    bankNameHint = "Bank / e-wallet name",
+    proofLabel = "Payment Proof",
+    pickProof = "Pick Image",
+    changeProof = "Change",
+    remainingShort = "Left"
 )
 
 val LocalPxStrings = staticCompositionLocalOf { IdStrings }
