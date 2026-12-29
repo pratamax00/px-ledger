@@ -115,7 +115,16 @@ data class PxStrings(
     val extendDueTitle: String,
     val currentDueLabel: String,
     val newDueLabel: String,
-    val extendReasonHint: String
+    val extendReasonHint: String,
+    val extendAddInterestLabel: String,
+    val extraInterestPreview: String,
+    val newTotalInterestLabel: String,
+    val aboutAppTitle: String,
+    val versionLabel: String,
+    val changelogTitle: String,
+    val quickActionsTitle: String,
+    val quickPayMenu: String,
+    val quickExtendMenu: String
 )
 
 private val IdStrings = PxStrings(
@@ -226,7 +235,16 @@ private val IdStrings = PxStrings(
     extendDueTitle = "Perpanjang Jatuh Tempo",
     currentDueLabel = "Tempo Saat Ini",
     newDueLabel = "Tempo Baru",
-    extendReasonHint = "Alasan perpanjangan (opsional)"
+    extendReasonHint = "Alasan perpanjangan (opsional)",
+    extendAddInterestLabel = "Tambah Bunga (% dari Pokok)",
+    extraInterestPreview = "Tambahan Bunga",
+    newTotalInterestLabel = "Total Bunga Baru",
+    aboutAppTitle = "Tentang PX-Ledger",
+    versionLabel = "Versi",
+    changelogTitle = "Riwayat Pembaruan",
+    quickActionsTitle = "Aksi Cepat",
+    quickPayMenu = "Catat Cicilan",
+    quickExtendMenu = "Perpanjang Tempo"
 )
 
 private val EnStrings = PxStrings(
@@ -337,7 +355,16 @@ private val EnStrings = PxStrings(
     extendDueTitle = "Extend Due Date",
     currentDueLabel = "Current Due",
     newDueLabel = "New Due Date",
-    extendReasonHint = "Extension note (optional)"
+    extendReasonHint = "Extension note (optional)",
+    extendAddInterestLabel = "Add Interest (% of Principal)",
+    extraInterestPreview = "Extra Interest",
+    newTotalInterestLabel = "New Total Interest",
+    aboutAppTitle = "About PX-Ledger",
+    versionLabel = "Version",
+    changelogTitle = "Changelog",
+    quickActionsTitle = "Quick Actions",
+    quickPayMenu = "Record Payment",
+    quickExtendMenu = "Extend Due Date"
 )
 
 val LocalPxStrings = staticCompositionLocalOf { IdStrings }

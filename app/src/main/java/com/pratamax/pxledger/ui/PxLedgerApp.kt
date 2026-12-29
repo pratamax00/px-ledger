@@ -3,6 +3,13 @@ package com.pratamax.pxledger.ui
 import android.content.Intent
 import android.net.Uri
 import androidx.compose.foundation.background
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.clickable
+import androidx.compose.material3.Surface
+import com.pratamax.pxledger.BuildConfig
+import com.pratamax.pxledger.ui.components.AboutAppSheet
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.animateFloatAsState
@@ -117,6 +124,8 @@ fun PxLedgerApp(
     var editingDebt by remember { mutableStateOf<DebtDto?>(null) }
     var payingDebt by remember { mutableStateOf<DebtDto?>(null) }
     var extendingDebt by remember { mutableStateOf<DebtDto?>(null) }
+    var showAboutSheet by remember { mutableStateOf(false) }
+    var fabExpanded by remember { mutableStateOf(false) }
     var editingCustomer by remember { mutableStateOf<CustomerDto?>(null) }
     var pendingDeleteDebt by remember { mutableStateOf<DebtDto?>(null) }
     var pendingDeletePayment by remember { mutableStateOf<PaymentDto?>(null) }
@@ -244,7 +253,7 @@ fun PxLedgerApp(
                                     modifier = Modifier.fillMaxWidth(),
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
-                                    PxCompactLogo()
+                                    PxCompactLogo(modifier = Modifier.clickable { showAboutSheet = true })
                                     Spacer(modifier = Modifier.width(12.dp))
                                     Column(modifier = Modifier.weight(1f)) {
                                         Text(
@@ -306,39 +315,93 @@ fun PxLedgerApp(
                                 enter = scaleIn() + fadeIn(),
                                 exit = scaleOut() + fadeOut()
                             ) {
+                                val firstActiveDebt = dashboard?.debts?.firstOrNull { it.status != "paid" }
+                                val fabRotation by animateFloatAsState(
+                                    targetValue = if (fabExpanded) 45f else 0f,
+                                    label = "fabRotation"
+                                )
                                 val fabInteraction = remember { MutableInteractionSource() }
                                 val fabPressed by fabInteraction.collectIsPressedAsState()
                                 val fabScale by animateFloatAsState(
-                                    targetValue = if (fabPressed) 0.9f else 1f,
+                                    targetValue = if (fabPressed) 0.92f else 1f,
                                     label = "fabScale"
                                 )
-                                FloatingActionButton(
-                                    onClick = { showCreateDebt = true },
-                                    containerColor = PxColors.Primary,
-                                    contentColor = PxColors.OnPrimary,
-                                    elevation = FloatingActionButtonDefaults.elevation(
-                                        defaultElevation = 10.dp,
-                                        pressedElevation = 14.dp
-                                    ),
-                                    interactionSource = fabInteraction,
-                                    shape = RoundedCornerShape(20.dp),
-                                    modifier = Modifier
-                                        .size(64.dp)
-                                        .graphicsLayer {
-                                            scaleX = fabScale
-                                            scaleY = fabScale
-                                        }
-                                        .border(
-                                            width = 2.dp,
-                                            color = PxColors.Background,
-                                            shape = RoundedCornerShape(20.dp)
-                                        )
+
+                                Column(
+                                    horizontalAlignment = Alignment.End,
+                                    verticalArrangement = Arrangement.spacedBy(10.dp)
                                 ) {
-                                    Icon(
-                                        imageVector = PxIcons.Plus,
-                                        contentDescription = strings.addDebt,
-                                        modifier = Modifier.size(28.dp)
-                                    )
+                                    AnimatedVisibility(
+                                        visible = fabExpanded,
+                                        enter = fadeIn() + slideInVertically { it / 2 } + scaleIn(initialScale = 0.9f),
+                                        exit = fadeOut() + slideOutVertically { it / 2 } + scaleOut(targetScale = 0.9f)
+                                    ) {
+                                        Column(
+                                            horizontalAlignment = Alignment.End,
+                                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                                        ) {
+                                            FabMenuChip(
+                                                label = strings.addDebt,
+                                                icon = PxIcons.Plus,
+                                                accent = PxColors.Primary,
+                                                onClick = {
+                                                    fabExpanded = false
+                                                    showCreateDebt = true
+                                                }
+                                            )
+                                            if (firstActiveDebt != null) {
+                                                FabMenuChip(
+                                                    label = "${strings.quickPayMenu} · ${firstActiveDebt.customerName}",
+                                                    icon = PxIcons.Wallet,
+                                                    accent = PxColors.RunningGreen,
+                                                    onClick = {
+                                                        fabExpanded = false
+                                                        payingDebt = firstActiveDebt
+                                                    }
+                                                )
+                                                FabMenuChip(
+                                                    label = "${strings.quickExtendMenu} · ${firstActiveDebt.customerName}",
+                                                    icon = PxIcons.Refresh,
+                                                    accent = PxColors.Warning,
+                                                    onClick = {
+                                                        fabExpanded = false
+                                                        extendingDebt = firstActiveDebt
+                                                    }
+                                                )
+                                            }
+                                        }
+                                    }
+
+                                    FloatingActionButton(
+                                        onClick = { fabExpanded = !fabExpanded },
+                                        containerColor = PxColors.Primary,
+                                        contentColor = PxColors.OnPrimary,
+                                        elevation = FloatingActionButtonDefaults.elevation(
+                                            defaultElevation = 10.dp,
+                                            pressedElevation = 14.dp
+                                        ),
+                                        interactionSource = fabInteraction,
+                                        shape = RoundedCornerShape(20.dp),
+                                        modifier = Modifier
+                                            .size(64.dp)
+                                            .graphicsLayer {
+                                                scaleX = fabScale
+                                                scaleY = fabScale
+                                            }
+                                            .border(
+                                                width = 2.dp,
+                                                color = PxColors.Background,
+                                                shape = RoundedCornerShape(20.dp)
+                                            )
+                                    ) {
+                                        Icon(
+                                            imageVector = PxIcons.Plus,
+                                            contentDescription = strings.quickActionsTitle,
+                                            modifier = Modifier
+                                                .size(28.dp)
+                                                .graphicsLayer { rotationZ = fabRotation }
+                                        )
+                                    }
                                 }
                             }
                         },
@@ -392,6 +455,8 @@ fun PxLedgerApp(
                                         dashboard = dashboard,
                                         onOpenDetail = { detailDebtId = it.id },
                                         onQuickPay = { payingDebt = it },
+                                        onExtendDue = { extendingDebt = it },
+                                        onAddDebt = { showCreateDebt = true },
                                         onRemindWa = { debt ->
                                             val waUrl = Formatters.buildWaReminderUrl(debt)
                                             if (waUrl != null) {
@@ -589,7 +654,7 @@ fun PxLedgerApp(
                             debt = extendTarget,
                             isBusy = isMutating,
                             onDismiss = { extendingDebt = null },
-                            onSubmit = { newDue, updatedNotes ->
+                            onSubmit = { newDue, newType, newRate, updatedNotes ->
                                 scope.launch {
                                     isMutating = true
                                     apiClient.updateDebt(
@@ -599,8 +664,8 @@ fun PxLedgerApp(
                                             customerName = extendTarget.customerName,
                                             customerPhone = extendTarget.customerPhone,
                                             principalAmount = extendTarget.principalAmount,
-                                            interestType = extendTarget.interestType,
-                                            interestRate = extendTarget.interestRate,
+                                            interestType = newType,
+                                            interestRate = newRate,
                                             transactionDate = extendTarget.transactionDate,
                                             dueDate = newDue,
                                             notes = updatedNotes
@@ -613,6 +678,14 @@ fun PxLedgerApp(
                                     isMutating = false
                                 }
                             }
+                        )
+                    }
+
+                    if (showAboutSheet) {
+                        AboutAppSheet(
+                            versionName = BuildConfig.VERSION_NAME,
+                            versionCode = BuildConfig.VERSION_CODE,
+                            onDismiss = { showAboutSheet = false }
                         )
                     }
 
@@ -700,6 +773,41 @@ fun PxLedgerApp(
                     }
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun FabMenuChip(
+    label: String,
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    accent: androidx.compose.ui.graphics.Color,
+    onClick: () -> Unit
+) {
+    Surface(
+        onClick = onClick,
+        shape = RoundedCornerShape(14.dp),
+        color = PxColors.Surface,
+        border = BorderStroke(1.dp, PxColors.Border),
+        shadowElevation = 6.dp
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Icon(
+                imageVector = icon,
+                contentDescription = label,
+                tint = accent,
+                modifier = Modifier.size(16.dp)
+            )
+            Text(
+                text = label,
+                color = PxColors.TextPrimary,
+                fontSize = 12.5.sp,
+                fontWeight = FontWeight.SemiBold
+            )
         }
     }
 }

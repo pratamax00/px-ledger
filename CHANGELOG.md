@@ -2,6 +2,14 @@
 
 Semua perubahan penting pada proyek ini dicatat di berkas ini.
 
+## [v0.8.0] — 2026-12-30
+
+- **Perpanjangan Tempo + Opsi Tambah Bunga (Flat Pokok):** Di sheet `Perpanjang Tempo`, tersedia chip `+5%`, `+10%`, atau `Lainnya` yang dihitung flat dari nominal pokok saja (bukan berbunga majemuk).
+- **Tombol Tambah Hutang & Perpanjang Tempo di Halaman Utama:** Tombol `Tambah Hutang` kini ada langsung di bawah pil `Aktif / Telat / Segera`; tiap kartu hutang punya tombol `Perpanjang Tempo` tepat di bawah `Catat Cicilan`.
+- **Menu Cepat Floating (+) Beranimasi:** Tombol `+` memutar 45° dan membuka menu aksi cepat (`Tambah Hutang`, `Catat Cicilan`, `Perpanjang Tempo`).
+- **Logo Header Selaras + Info Aplikasi:** `PxCompactLogo` diselaraskan proporsinya dengan ikon launcher dan dapat diklik untuk membuka sheet versi & riwayat pembaruan.
+- **Tanggal Bayar & Hari Ini Seimbang:** Proporsi dan tinggi kotak `Tanggal Bayar` dan tombol `Hari ini` di form cicilan dibuat sejajar.
+
 ## [v0.7.0] — 2026-12-30
 
 - **Kartu Hutang Bento 2-Kolom:** Nomor transaksi dipindahkan ke sheet detail saja agar kartu lebih bersih; sisa dan terbayar tampil dalam 2 kotak bento sejajar, tombol `WA` dan `Catat Cicilan` selebar kartu.

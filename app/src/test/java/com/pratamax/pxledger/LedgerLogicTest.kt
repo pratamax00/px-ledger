@@ -206,6 +206,18 @@ class LedgerLogicTest {
     }
 
     @Test
+    fun extendDueExtraInterestUsesPrincipalOnly() {
+        // Awal 10% dari pokok 1.000.000 (= 100.000). Perpanjang +5% dari pokok → total rate 15% (= 150.000), bukan berbunga majemuk.
+        val combined = Formatters.combineFlatRates("flat_percentage", 10.0, 5.0)
+        assertEquals(15.0, combined, 0.001)
+        assertEquals(150000L, Formatters.computeFlatInterest(1000000L, combined))
+
+        // Tanpa bunga awal + 10% tambahan → 10% dari pokok.
+        val fromZero = Formatters.combineFlatRates("none", 0.0, 10.0)
+        assertEquals(10.0, fromZero, 0.001)
+    }
+
+    @Test
     fun remainingPortionsFollowPaymentSplit() {
         val debt = DebtDto(
             id = 2L,

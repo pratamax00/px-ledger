@@ -66,7 +66,9 @@ fun DebtsScreen(
     dashboard: DashboardPayload?,
     onOpenDetail: (DebtDto) -> Unit,
     onQuickPay: (DebtDto) -> Unit,
+    onExtendDue: (DebtDto) -> Unit,
     onRemindWa: (DebtDto) -> Unit,
+    onAddDebt: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     var filter by remember { mutableStateOf(DebtFilter.ACTIVE) }
@@ -128,7 +130,8 @@ fun DebtsScreen(
                     filter = filter,
                     onSelectFilter = { next ->
                         filter = if (filter == next) DebtFilter.ACTIVE else next
-                    }
+                    },
+                    onAddDebt = onAddDebt
                 )
             }
         }
@@ -255,6 +258,7 @@ fun DebtsScreen(
                     dueSoonDays = dueSoonDays,
                     onClick = { onOpenDetail(debt) },
                     onQuickPay = { onQuickPay(debt) },
+                    onExtendDue = { onExtendDue(debt) },
                     onRemindWa = { onRemindWa(debt) },
                     modifier = Modifier.animateItem()
                 )
@@ -267,7 +271,8 @@ fun DebtsScreen(
 private fun SummaryCard(
     summary: SummaryDto,
     filter: DebtFilter,
-    onSelectFilter: (DebtFilter) -> Unit
+    onSelectFilter: (DebtFilter) -> Unit,
+    onAddDebt: () -> Unit
 ) {
     val ratioTarget = if (summary.totalLent > 0L) {
         (summary.totalPaid.toFloat() / summary.totalLent.toFloat()).coerceIn(0f, 1f)
@@ -382,6 +387,36 @@ private fun SummaryCard(
                     modifier = Modifier.weight(1f)
                 )
             }
+
+            Spacer(modifier = Modifier.height(10.dp))
+
+            Surface(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable(onClick = onAddDebt),
+                shape = RoundedCornerShape(10.dp),
+                color = PxColors.Primary
+            ) {
+                Row(
+                    modifier = Modifier.padding(vertical = 10.dp),
+                    horizontalArrangement = Arrangement.Center,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Icon(
+                        imageVector = PxIcons.Plus,
+                        contentDescription = PxStr.addDebt,
+                        tint = PxColors.OnPrimary,
+                        modifier = Modifier.size(16.dp)
+                    )
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text(
+                        text = PxStr.addDebt,
+                        color = PxColors.OnPrimary,
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                }
+            }
         }
     }
 }
@@ -461,6 +496,7 @@ private fun DebtCard(
     dueSoonDays: Int,
     onClick: () -> Unit,
     onQuickPay: () -> Unit,
+    onExtendDue: () -> Unit,
     onRemindWa: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -674,6 +710,29 @@ private fun DebtCard(
                                 fontWeight = FontWeight.SemiBold
                             )
                         }
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(8.dp))
+
+                Surface(
+                    shape = RoundedCornerShape(10.dp),
+                    color = PxColors.SurfaceElevated,
+                    border = BorderStroke(1.dp, PxColors.Border),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable(onClick = onExtendDue)
+                ) {
+                    Box(
+                        modifier = Modifier.padding(vertical = 8.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            text = PxStr.extendDue,
+                            color = PxColors.TextSecondary,
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Medium
+                        )
                     }
                 }
             }

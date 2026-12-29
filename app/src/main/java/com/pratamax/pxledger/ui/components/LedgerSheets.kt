@@ -1238,24 +1238,29 @@ fun PaySheet(
                         label = PxStr.paymentDate,
                         value = date,
                         onClick = { showDatePicker = true },
-                        modifier = Modifier.weight(1f)
+                        modifier = Modifier.weight(1.4f)
                     )
+                    val isToday = date == Formatters.todayIso()
                     Surface(
-                        modifier = Modifier.clickable { date = Formatters.todayIso() },
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(58.dp)
+                            .clickable { date = Formatters.todayIso() },
                         shape = RoundedCornerShape(10.dp),
-                        color = if (date == Formatters.todayIso()) PxColors.Primary else PxColors.SurfaceElevated,
+                        color = if (isToday) PxColors.Primary else PxColors.SurfaceElevated,
                         border = BorderStroke(
                             1.dp,
-                            if (date == Formatters.todayIso()) PxColors.Primary else PxColors.Border
+                            if (isToday) PxColors.Primary else PxColors.Border
                         )
                     ) {
-                        Text(
-                            text = PxStr.quickToday,
-                            color = if (date == Formatters.todayIso()) PxColors.OnPrimary else PxColors.TextSecondary,
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 14.dp)
-                        )
+                        Box(contentAlignment = Alignment.Center) {
+                            Text(
+                                text = PxStr.quickToday,
+                                color = if (isToday) PxColors.OnPrimary else PxColors.TextSecondary,
+                                fontSize = 12.5.sp,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                        }
                     }
                 }
 
@@ -1481,13 +1486,15 @@ fun ExtendDueSheet(
     debt: DebtDto,
     isBusy: Boolean,
     onDismiss: () -> Unit,
-    onSubmit: (newDueDate: String, updatedNotes: String) -> Unit
+    onSubmit: (newDueDate: String, newInterestType: String, newInterestRate: Double, updatedNotes: String) -> Unit
 ) {
     val baseDate = runCatching {
         java.time.LocalDate.parse(debt.dueDate?.take(10) ?: Formatters.todayIso())
     }.getOrElse { java.time.LocalDate.now() }
 
     var newDue by remember(debt) { mutableStateOf(Formatters.addDaysIso(7, baseDate)) }
+    var extraChoice by remember(debt) { mutableStateOf("0") }
+    var customExtra by remember(debt) { mutableStateOf("") }
     var reason by remember { mutableStateOf("") }
     var showPicker by remember { mutableStateOf(false) }
 
@@ -1511,6 +1518,16 @@ fun ExtendDueSheet(
         ) { DatePicker(state = pickerState) }
     }
 
+    val extraRate = when (extraChoice) {
+        "5" -> 5.0
+        "10" -> 10.0
+        "custom" -> customExtra.toDoubleOrNull()?.coerceAtLeast(0.0) ?: 0.0
+        else -> 0.0
+    }
+    val combinedRate = Formatters.combineFlatRates(debt.interestType, debt.interestRate, extraRate)
+    val newTotalInterest = Formatters.computeFlatInterest(debt.principalAmount, combinedRate)
+    val extraInterestRp = (newTotalInterest - debt.interestAmount).coerceAtLeast(0L)
+
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
@@ -1533,7 +1550,7 @@ fun ExtendDueSheet(
                     fontWeight = FontWeight.Bold
                 )
                 Text(
-                    text = "${debt.customerName} · ${debt.number}",
+                    text = "${debt.customerName} · ${Formatters.formatRp(debt.principalAmount)}",
                     color = PxColors.TextSecondary,
                     fontSize = 12.5.sp,
                     fontFamily = PxFonts.Mono
@@ -1582,6 +1599,74 @@ fun ExtendDueSheet(
                         }
                     }
                 }
+            }
+
+            SheetSectionCard(title = PxStr.extendAddInterestLabel) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    listOf(
+                        "0" to PxStr.interestNone,
+                        "5" to "+5%",
+                        "10" to "+10%",
+                        "custom" to PxStr.interestCustom
+                    ).forEach { (key, label) ->
+                        val active = extraChoice == key
+                        Surface(
+                            modifier = Modifier
+                                .weight(if (key == "0") 1.3f else 1f)
+                                .clickable { extraChoice = key },
+                            shape = RoundedCornerShape(9.dp),
+                            color = if (active) PxColors.Primary else PxColors.SurfaceElevated,
+                            border = BorderStroke(1.dp, if (active) PxColors.Primary else PxColors.Border)
+                        ) {
+                            Box(
+                                modifier = Modifier.padding(horizontal = 4.dp, vertical = 9.dp),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text(
+                                    text = label,
+                                    color = if (active) PxColors.OnPrimary else PxColors.TextSecondary,
+                                    fontSize = 11.5.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
+                        }
+                    }
+                }
+
+                if (extraChoice == "custom") {
+                    OutlinedTextField(
+                        value = customExtra,
+                        onValueChange = { customExtra = it.filter { ch -> ch.isDigit() || ch == '.' } },
+                        label = { Text(PxStr.interestRate) },
+                        singleLine = true,
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                        colors = sheetFieldColors(),
+                        shape = RoundedCornerShape(10.dp),
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
+
+                if (extraRate > 0.0) {
+                    Surface(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(10.dp),
+                        color = PxColors.SurfaceElevated,
+                        border = BorderStroke(1.dp, PxColors.Border)
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                            verticalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
+                            SplitRow(PxStr.extraInterestPreview, extraInterestRp, PxColors.Warning)
+                            DetailRow(PxStr.newTotalInterestLabel, Formatters.formatRp(newTotalInterest), bold = true)
+                        }
+                    }
+                }
 
                 OutlinedTextField(
                     value = reason,
@@ -1596,12 +1681,15 @@ fun ExtendDueSheet(
 
             Button(
                 onClick = {
+                    val newType = if (combinedRate > 0.0) "flat_percentage" else "none"
                     val noteLine = reason.trim().let { r ->
-                        val tag = "[Perpanjang → ${Formatters.formatDateId(newDue)}]" +
+                        val bungaTag = if (extraInterestRp > 0L) " +bunga ${Formatters.formatRp(extraInterestRp)}" else ""
+                        val tag = "[Perpanjang -> ${Formatters.formatDateId(newDue)}$bungaTag]" +
                             if (r.isNotEmpty()) " $r" else ""
-                        if (debt.notes.isBlank()) tag else "${debt.notes}\n$tag"
+                        if (debt.notes.isBlank()) tag else "${debt.notes}
+$tag"
                     }
-                    onSubmit(newDue, noteLine)
+                    onSubmit(newDue, newType, combinedRate, noteLine)
                 },
                 enabled = !isBusy && newDue.isNotBlank(),
                 shape = RoundedCornerShape(12.dp),
@@ -1618,5 +1706,78 @@ fun ExtendDueSheet(
 
             Spacer(modifier = Modifier.height(14.dp))
         }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun AboutAppSheet(
+    versionName: String,
+    versionCode: Int,
+    onDismiss: () -> Unit
+) {
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = sheetState,
+        containerColor = PxColors.SheetBg
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .navigationBarsPadding()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 18.dp, vertical = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                PxCompactLogo()
+                Spacer(modifier = Modifier.width(12.dp))
+                Column {
+                    Text(
+                        text = PxStr.aboutAppTitle,
+                        color = PxColors.TextPrimary,
+                        fontSize = 18.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Text(
+                        text = "${PxStr.versionLabel} $versionName ($versionCode)",
+                        color = PxColors.TextSecondary,
+                        fontSize = 12.5.sp,
+                        fontFamily = PxFonts.Mono
+                    )
+                }
+            }
+
+            SheetSectionCard(title = PxStr.changelogTitle) {
+                ChangelogItem("v0.8.0", "Perpanjangan tempo + opsi bunga pokok, kartu + tombol tambah & perpanjang tempo, menu cepat FAB, dialog tentang app.")
+                HorizontalDivider(color = PxColors.Divider)
+                ChangelogItem("v0.7.0", "Kartu bento 2-kolom tanpa nomor transaksi, kontras sheet/form, tombol bayar bunga saja, perpanjang jatuh tempo.")
+                HorizontalDivider(color = PxColors.Divider)
+                ChangelogItem("v0.6.0 - v0.6.1", "Nominal cicilan mulai 0, pilihan bank SeaBank & DANA (+ tambah bank), bukti transfer lokal, urut default terbaru.")
+                HorizontalDivider(color = PxColors.Divider)
+                ChangelogItem("v0.4.0 - v0.5.0", "Font Plus Jakarta Sans & JetBrains Mono, ikon stroke seragam, animasi, rincian sisa bunga & pokok.")
+            }
+
+            Spacer(modifier = Modifier.height(14.dp))
+        }
+    }
+}
+
+@Composable
+private fun ChangelogItem(version: String, summary: String) {
+    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        Text(
+            text = version,
+            color = PxColors.TextPrimary,
+            fontSize = 12.5.sp,
+            fontWeight = FontWeight.Bold,
+            fontFamily = PxFonts.Mono
+        )
+        Text(
+            text = summary,
+            color = PxColors.TextSecondary,
+            fontSize = 12.sp
+        )
     }
 }

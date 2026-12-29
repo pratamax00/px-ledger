@@ -96,6 +96,16 @@ object Formatters {
         return kotlin.math.round(principal.toDouble() * (rate / 100.0)).toLong().coerceAtLeast(0L)
     }
 
+    /**
+     * Gabungkan rate bunga lama dengan rate bunga tambahan saat perpanjang tempo.
+     * Dihitung flat dari pokok (bukan berbunga majemuk), lalu dibatasi 0..200 sesuai backend.
+     */
+    fun combineFlatRates(existingType: String, existingRate: Double, extraRate: Double): Double {
+        val base = if (existingType == "flat_percentage" && existingRate > 0.0) existingRate else 0.0
+        val extra = extraRate.coerceAtLeast(0.0)
+        return (base + extra).coerceIn(0.0, 200.0)
+    }
+
     fun dueDiffDays(dueDate: String?, today: LocalDate = LocalDate.now()): Long? {
         if (dueDate.isNullOrBlank()) return null
         return runCatching {
