@@ -81,7 +81,17 @@ data class PxStrings(
     val toPrincipal: String,
     val remainingInterestLabel: String,
     val remainingPrincipalLabel: String,
-    val interestFirstNote: String
+    val interestFirstNote: String,
+    val quickToday: String,
+    val quickDays7: String,
+    val quickDays14: String,
+    val quickDays30: String,
+    val totalReturn: String,
+    val errNameRequired: String,
+    val errAmountRequired: String,
+    val pickCustomer: String,
+    val newCustomer: String,
+    val interestLabel: String
 )
 
 private val IdStrings = PxStrings(
@@ -130,9 +140,9 @@ private val IdStrings = PxStrings(
     interestFlat = "Tambahan (%)",
     interestRate = "Persentase (%)",
     interestSelect = "Pilih Bunga",
-    interestCustom = "Tulis sendiri",
-    transactionDate = "Tanggal Pinjam (YYYY-MM-DD)",
-    dueDate = "Jatuh Tempo (YYYY-MM-DD)",
+    interestCustom = "Lainnya",
+    transactionDate = "Tanggal Pinjam",
+    dueDate = "Jatuh Tempo",
     notes = "Catatan",
     paymentAmount = "Nominal Bayar (Rp)",
     paymentMethod = "Metode Bayar",
@@ -158,7 +168,17 @@ private val IdStrings = PxStrings(
     toPrincipal = "Ke Pokok",
     remainingInterestLabel = "Sisa Bunga",
     remainingPrincipalLabel = "Sisa Pokok",
-    interestFirstNote = "Bunga dilunasi lebih dulu, sisanya mengurangi pokok."
+    interestFirstNote = "Bunga dilunasi lebih dulu, sisanya mengurangi pokok.",
+    quickToday = "Hari ini",
+    quickDays7 = "7 hari",
+    quickDays14 = "14 hari",
+    quickDays30 = "30 hari",
+    totalReturn = "Total Kembali",
+    errNameRequired = "Nama peminjam belum diisi.",
+    errAmountRequired = "Nominal pokok belum diisi.",
+    pickCustomer = "Pilih Pelanggan",
+    newCustomer = "Pelanggan Baru",
+    interestLabel = "Bunga"
 )
 
 private val EnStrings = PxStrings(
@@ -207,9 +227,9 @@ private val EnStrings = PxStrings(
     interestFlat = "Flat Fee (%)",
     interestRate = "Percentage (%)",
     interestSelect = "Select Rate",
-    interestCustom = "Custom",
-    transactionDate = "Loan Date (YYYY-MM-DD)",
-    dueDate = "Due Date (YYYY-MM-DD)",
+    interestCustom = "Other",
+    transactionDate = "Loan Date",
+    dueDate = "Due Date",
     notes = "Notes",
     paymentAmount = "Payment Amount (Rp)",
     paymentMethod = "Payment Method",
@@ -235,7 +255,17 @@ private val EnStrings = PxStrings(
     toPrincipal = "To Principal",
     remainingInterestLabel = "Interest Left",
     remainingPrincipalLabel = "Principal Left",
-    interestFirstNote = "Interest is settled first, the rest reduces the principal."
+    interestFirstNote = "Interest is settled first, the rest reduces the principal.",
+    quickToday = "Today",
+    quickDays7 = "7 days",
+    quickDays14 = "14 days",
+    quickDays30 = "30 days",
+    totalReturn = "Total Due",
+    errNameRequired = "Borrower name is still empty.",
+    errAmountRequired = "Principal amount is still empty.",
+    pickCustomer = "Pick Customer",
+    newCustomer = "New Customer",
+    interestLabel = "Interest"
 )
 
 private val ZhStrings = PxStrings(
@@ -284,9 +314,9 @@ private val ZhStrings = PxStrings(
     interestFlat = "固定比例 (%)",
     interestRate = "比例 (%)",
     interestSelect = "选择利率",
-    interestCustom = "自定义",
-    transactionDate = "借款日期 (YYYY-MM-DD)",
-    dueDate = "到期日期 (YYYY-MM-DD)",
+    interestCustom = "其他",
+    transactionDate = "借款日期",
+    dueDate = "到期日期",
     notes = "备注",
     paymentAmount = "还款金额 (Rp)",
     paymentMethod = "还款方式",
@@ -312,7 +342,17 @@ private val ZhStrings = PxStrings(
     toPrincipal = "计入本金",
     remainingInterestLabel = "剩余利息",
     remainingPrincipalLabel = "剩余本金",
-    interestFirstNote = "先结清利息，余额再冲减本金。"
+    interestFirstNote = "先结清利息，余额再冲减本金。",
+    quickToday = "今天",
+    quickDays7 = "7 天",
+    quickDays14 = "14 天",
+    quickDays30 = "30 天",
+    totalReturn = "应还总额",
+    errNameRequired = "借款人姓名尚未填写。",
+    errAmountRequired = "本金金额尚未填写。",
+    pickCustomer = "选择客户",
+    newCustomer = "新客户",
+    interestLabel = "利息"
 )
 
 val LocalPxStrings = staticCompositionLocalOf { IdStrings }

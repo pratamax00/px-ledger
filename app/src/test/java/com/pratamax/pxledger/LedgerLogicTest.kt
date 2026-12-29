@@ -178,6 +178,34 @@ class LedgerLogicTest {
     }
 
     @Test
+    fun datePickerConversionRoundTrips() {
+        val iso = "2026-12-30"
+        val millis = Formatters.isoToEpochMillis(iso)
+        assertTrue(millis != null)
+        assertEquals(iso, Formatters.epochMillisToIso(millis!!))
+        assertNull(Formatters.isoToEpochMillis(""))
+        assertNull(Formatters.isoToEpochMillis("bukan-tanggal"))
+    }
+
+    @Test
+    fun quickDueDateChipsAddDays() {
+        val base = LocalDate.of(2026, 12, 30)
+        assertEquals("2026-12-30", Formatters.addDaysIso(0, base))
+        assertEquals("2027-01-06", Formatters.addDaysIso(7, base))
+        assertEquals("2027-01-13", Formatters.addDaysIso(14, base))
+        assertEquals("2027-01-29", Formatters.addDaysIso(30, base))
+    }
+
+    @Test
+    fun flatInterestMatchesBackendFormula() {
+        assertEquals(0L, Formatters.computeFlatInterest(1000000L, 0.0))
+        assertEquals(100000L, Formatters.computeFlatInterest(1000000L, 10.0))
+        assertEquals(200000L, Formatters.computeFlatInterest(1000000L, 20.0))
+        assertEquals(150000L, Formatters.computeFlatInterest(1000000L, 15.0))
+        assertEquals(0L, Formatters.computeFlatInterest(0L, 10.0))
+    }
+
+    @Test
     fun remainingPortionsFollowPaymentSplit() {
         val debt = DebtDto(
             id = 2L,

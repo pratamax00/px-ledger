@@ -158,16 +158,21 @@ fun DebtsScreen(
                 )
 
                 Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    FilterChipItem(PxStr.filterActive, filter == DebtFilter.ACTIVE) { filter = DebtFilter.ACTIVE }
-                    FilterChipItem(PxStr.filterUrgent, filter == DebtFilter.URGENT) { filter = DebtFilter.URGENT }
-                    FilterChipItem(PxStr.filterPaid, filter == DebtFilter.PAID) { filter = DebtFilter.PAID }
-                    FilterChipItem(PxStr.filterAll, filter == DebtFilter.ALL) { filter = DebtFilter.ALL }
+                    Row(
+                        modifier = Modifier
+                            .weight(1f)
+                            .horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        FilterChipItem(PxStr.filterActive, filter == DebtFilter.ACTIVE) { filter = DebtFilter.ACTIVE }
+                        FilterChipItem(PxStr.filterUrgent, filter == DebtFilter.URGENT) { filter = DebtFilter.URGENT }
+                        FilterChipItem(PxStr.filterPaid, filter == DebtFilter.PAID) { filter = DebtFilter.PAID }
+                        FilterChipItem(PxStr.filterAll, filter == DebtFilter.ALL) { filter = DebtFilter.ALL }
+                    }
 
                     Spacer(modifier = Modifier.width(6.dp))
 
@@ -196,12 +201,12 @@ fun DebtsScreen(
                             Spacer(modifier = Modifier.width(5.dp))
                             Text(
                                 text = when (sort) {
-                                    DebtSort.DUE -> PxStr.sortDue
-                                    DebtSort.AMOUNT -> PxStr.sortAmount
-                                    DebtSort.RECENT -> PxStr.sortRecent
+                                    DebtSort.DUE -> "${PxStr.sortDue} \u2191"
+                                    DebtSort.AMOUNT -> "${PxStr.sortAmount} \u2193"
+                                    DebtSort.RECENT -> "${PxStr.sortRecent} \u2193"
                                 },
                                 color = PxColors.TextPrimary,
-                                fontSize = 11.5.sp,
+                                fontSize = 12.sp,
                                 fontWeight = FontWeight.Medium
                             )
                         }
@@ -431,7 +436,7 @@ private fun DebtCard(
                     Text(
                         text = "${debt.number} · ${Formatters.formatDateId(debt.transactionDate)}",
                         color = PxColors.TextMuted,
-                        fontSize = 11.5.sp,
+                        fontSize = 12.sp,
                         fontFamily = FontFamily.Monospace
                     )
                 }
@@ -468,7 +473,7 @@ private fun DebtCard(
                     Text(
                         text = "${Formatters.formatRp(debt.paidTotal)} / ${Formatters.formatRp(debt.totalAmount)}",
                         color = PxColors.TextMuted,
-                        fontSize = 11.5.sp,
+                        fontSize = 12.sp,
                         fontFamily = FontFamily.Monospace
                     )
                 }
@@ -496,7 +501,7 @@ private fun DebtCard(
                                     Text(
                                         text = "WA",
                                         color = PxColors.TextPrimary,
-                                        fontSize = 11.5.sp,
+                                        fontSize = 12.sp,
                                         fontWeight = FontWeight.SemiBold
                                     )
                                 }
@@ -522,7 +527,7 @@ private fun DebtCard(
                                 Text(
                                     text = PxStr.recordPayment,
                                     color = PxColors.OnPrimary,
-                                    fontSize = 11.5.sp,
+                                    fontSize = 12.sp,
                                     fontWeight = FontWeight.SemiBold
                                 )
                             }

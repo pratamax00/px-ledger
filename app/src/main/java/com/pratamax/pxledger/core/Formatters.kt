@@ -2,7 +2,9 @@ package com.pratamax.pxledger.core
 
 import com.pratamax.pxledger.data.DebtDto
 import java.net.URLEncoder
+import java.time.Instant
 import java.time.LocalDate
+import java.time.ZoneOffset
 import java.time.temporal.ChronoUnit
 
 enum class DueTone {
@@ -64,6 +66,35 @@ object Formatters {
     }
 
     fun todayIso(): String = LocalDate.now().toString()
+
+    /** Tanggal ISO (YYYY-MM-DD) → epoch millis UTC, format yang dipakai DatePicker Material 3. */
+    fun isoToEpochMillis(iso: String?): Long? {
+        if (iso.isNullOrBlank()) return null
+        return runCatching {
+            LocalDate.parse(iso.take(10))
+                .atStartOfDay(ZoneOffset.UTC)
+                .toInstant()
+                .toEpochMilli()
+        }.getOrNull()
+    }
+
+    /** Epoch millis UTC dari DatePicker → tanggal ISO (YYYY-MM-DD). */
+    fun epochMillisToIso(millis: Long): String =
+        Instant.ofEpochMilli(millis).atZone(ZoneOffset.UTC).toLocalDate().toString()
+
+    /** Tanggal ISO untuk `days` hari dari hari ini — dipakai chip cepat jatuh tempo. */
+    fun addDaysIso(days: Long, base: LocalDate = LocalDate.now()): String =
+        base.plusDays(days).toString()
+
+    /**
+     * Bunga flat yang sama dengan `compute_interest` di backend GoBack:
+     * `round(principal * rate / 100)`, rate dibatasi 0..200.
+     */
+    fun computeFlatInterest(principal: Long, ratePercent: Double): Long {
+        if (principal <= 0L || ratePercent <= 0.0) return 0L
+        val rate = ratePercent.coerceAtMost(200.0)
+        return kotlin.math.round(principal.toDouble() * (rate / 100.0)).toLong().coerceAtLeast(0L)
+    }
 
     fun dueDiffDays(dueDate: String?, today: LocalDate = LocalDate.now()): Long? {
         if (dueDate.isNullOrBlank()) return null

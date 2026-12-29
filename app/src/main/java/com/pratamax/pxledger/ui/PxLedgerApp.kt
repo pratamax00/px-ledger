@@ -463,6 +463,7 @@ fun PxLedgerApp(
                     if (showCreateDebt || editingDebt != null) {
                         DebtFormSheet(
                             editing = editingDebt,
+                            customers = dashboard?.customers.orEmpty(),
                             isBusy = isMutating,
                             onDismiss = {
                                 showCreateDebt = false

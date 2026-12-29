@@ -2,6 +2,15 @@
 
 Semua perubahan penting pada proyek ini dicatat di berkas ini.
 
+## [v0.3.0] — 2026-12-30
+
+- **Pemilih Tanggal:** Tanggal pinjam, jatuh tempo, dan tanggal cicilan kini dipilih lewat DatePicker Material 3 — tidak lagi diketik manual `YYYY-MM-DD`. Ada chip cepat `Hari ini`, `7 hari`, `14 hari`, `30 hari` untuk jatuh tempo.
+- **Bunga Satu Baris:** Pilihan bunga disederhanakan jadi satu baris chip `Tanpa bunga` · `10%` · `20%` · `Lainnya` — dropdown dan toggle ganda dihapus. Istilah "Tulis sendiri" diganti "Lainnya".
+- **Pilih Pelanggan:** Form tambah hutang menampilkan chip pelanggan yang sudah ada (mengirim `customer_id`), plus opsi `Pelanggan Baru`.
+- **Ringkasan Total:** Baris `Total Kembali` (pokok + bunga) muncul otomatis sebelum tombol Simpan.
+- **Alasan Tombol Mati:** Tombol Simpan kini menjelaskan kenapa belum aktif ("Nama peminjam belum diisi." / "Nominal pokok belum diisi.").
+- **Sort Selalu Terlihat:** Tombol sort dipisah dari baris chip yang bisa di-scroll dan menampilkan arah urutan (`↑`/`↓`). Ukuran font kartu dinaikkan ke 12sp.
+
 ## [v0.2.0] — 2026-12-30
 
 - **Rincian Alokasi Pembayaran:** Form cicilan kini menampilkan pembagian otomatis — bunga dilunasi lebih dulu, sisanya baru mengurangi pokok, sesuai aturan waterfall backend GoBack.
