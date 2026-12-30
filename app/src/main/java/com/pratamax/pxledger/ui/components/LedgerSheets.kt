@@ -2001,8 +2001,10 @@ fun ExtendDueSheet(
     onDismiss: () -> Unit,
     onSubmit: (ExtendDebtRequest) -> Unit
 ) {
+    // Basis tanggal perpanjangan: pakai jatuh tempo sebelumnya; kalau sebelumnya tanpa tempo, pakai tanggal pinjam.
     val baseDate = runCatching {
-        java.time.LocalDate.parse(debt.dueDate?.take(10) ?: Formatters.todayIso())
+        val raw = debt.dueDate?.takeIf { it.isNotBlank() } ?: debt.transactionDate
+        java.time.LocalDate.parse(raw.take(10))
     }.getOrElse { java.time.LocalDate.now() }
 
     var periodMode by remember(debt) { mutableStateOf("30") }
@@ -2145,6 +2147,7 @@ fun ExtendDueSheet(
                     DetailRow(PxStr.interestLabel, Formatters.formatRp(debt.interestAmount))
                     HorizontalDivider(color = PxColors.Divider)
                     DetailRow(PxStr.remainingShort, Formatters.formatRp(debt.remainingTotal), bold = true)
+                    DetailRow(PxStr.loanDateShort, Formatters.formatDateId(debt.transactionDate))
                     DetailRow(PxStr.currentDueLabel, Formatters.formatDateId(debt.dueDate))
                 }
             }
