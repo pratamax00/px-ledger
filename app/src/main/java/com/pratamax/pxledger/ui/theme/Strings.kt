@@ -179,7 +179,14 @@ data class PxStrings(
     val resultAfterExtendLabel: String,
     val newRemainingTotalLabel: String,
     val filterToggleLabel: String,
-    val sortSectionLabel: String
+    val sortSectionLabel: String,
+    val filterArchived: String,
+    val archiveDebt: String,
+    val unarchiveDebt: String,
+    val mergeDebtsLabel: String,
+    val mergeDebtsTitle: String,
+    val mergePickHint: String,
+    val mergeResultLabel: String
 )
 
 private val IdStrings = PxStrings(
@@ -354,7 +361,14 @@ private val IdStrings = PxStrings(
     resultAfterExtendLabel = "Hasil Setelah Perpanjangan",
     newRemainingTotalLabel = "Sisa Tagihan Baru",
     filterToggleLabel = "Filter & Urutkan",
-    sortSectionLabel = "Urutkan"
+    sortSectionLabel = "Urutkan",
+    filterArchived = "Arsip",
+    archiveDebt = "Arsipkan",
+    unarchiveDebt = "Keluarkan dari Arsip",
+    mergeDebtsLabel = "Gabung Piutang",
+    mergeDebtsTitle = "Gabungkan Piutang",
+    mergePickHint = "Pilih minimal 2 piutang aktif untuk digabung pokok & bunganya:",
+    mergeResultLabel = "Hasil Gabungan"
 )
 
 private val EnStrings = PxStrings(
@@ -529,7 +543,14 @@ private val EnStrings = PxStrings(
     resultAfterExtendLabel = "Result After Extension",
     newRemainingTotalLabel = "New Remaining Balance",
     filterToggleLabel = "Filter & Sort",
-    sortSectionLabel = "Sort by"
+    sortSectionLabel = "Sort by",
+    filterArchived = "Archived",
+    archiveDebt = "Archive",
+    unarchiveDebt = "Unarchive",
+    mergeDebtsLabel = "Merge Debts",
+    mergeDebtsTitle = "Merge Debts",
+    mergePickHint = "Pick at least 2 active debts to combine principal & interest:",
+    mergeResultLabel = "Merged Total"
 )
 
 val LocalPxStrings = staticCompositionLocalOf { IdStrings }

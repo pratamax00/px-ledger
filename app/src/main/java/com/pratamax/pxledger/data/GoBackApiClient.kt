@@ -135,6 +135,26 @@ class GoBackApiClient(
         }
     }
 
+    suspend fun mergeDebts(token: String, req: MergeDebtsRequest): Result<Long> = withContext(Dispatchers.IO) {
+        runCatching {
+            val idsArr = org.json.JSONArray().apply { req.sourceIds.forEach { put(it) } }
+            val payload = JSONObject().apply {
+                put("source_ids", idsArr)
+                if (!req.dueDate.isNullOrBlank()) put("due_date", req.dueDate.trim())
+                if (req.notes.isNotBlank()) put("notes", req.notes.trim())
+            }
+            val raw = request("POST", "/api/debts/merge", token = token, body = payload.toString())
+            JSONObject(raw).optLong("id", 0L)
+        }
+    }
+
+    suspend fun toggleArchiveDebt(token: String, debtId: Long): Result<String> = withContext(Dispatchers.IO) {
+        runCatching {
+            val raw = request("POST", "/api/debts/$debtId/archive", token = token, body = "{}")
+            JSONObject(raw).optString("status", "active")
+        }
+    }
+
     suspend fun deleteDebt(token: String, debtId: Long): Result<Unit> = withContext(Dispatchers.IO) {
         runCatching {
             request("DELETE", "/api/debts/$debtId", token = token)

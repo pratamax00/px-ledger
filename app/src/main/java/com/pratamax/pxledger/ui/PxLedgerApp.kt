@@ -59,6 +59,7 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -83,6 +84,7 @@ import com.pratamax.pxledger.ui.components.CustomerEditSheet
 import com.pratamax.pxledger.ui.components.DebtDetailSheet
 import com.pratamax.pxledger.ui.components.DebtFormSheet
 import com.pratamax.pxledger.ui.components.ExtendDueSheet
+import com.pratamax.pxledger.ui.components.MergeDebtsSheet
 import com.pratamax.pxledger.ui.components.FloatingUpdateBanner
 import com.pratamax.pxledger.ui.components.PaySheet
 import com.pratamax.pxledger.ui.components.TopupDebtSheet
@@ -131,8 +133,9 @@ fun PxLedgerApp(
     var pendingPayFullDebt by remember { mutableStateOf<DebtDto?>(null) }
     var extendingDebt by remember { mutableStateOf<DebtDto?>(null) }
     var topupDebtTarget by remember { mutableStateOf<DebtDto?>(null) }
+    var mergeAnchorDebt by remember { mutableStateOf<DebtDto?>(null) }
     var showAboutSheet by remember { mutableStateOf(false) }
-    var appUnlocked by remember { mutableStateOf(!prefs.lockEnabled || prefs.lockPinHash.isBlank()) }
+    var appUnlocked by rememberSaveable { mutableStateOf(!prefs.lockEnabled || prefs.lockPinHash.isBlank()) }
     var showSetupPinDialog by remember { mutableStateOf(false) }
     var showLockRecommend by remember { mutableStateOf(false) }
     var fabExpanded by remember { mutableStateOf(false) }
@@ -622,8 +625,14 @@ fun PxLedgerApp(
                     }
 
                     if (activeDetailDebt != null) {
+                        val sameCustomerActive = remember(dashboard, activeDetailDebt) {
+                            dashboard?.debts.orEmpty().filter {
+                                it.customerId == activeDetailDebt.customerId && it.status == "active"
+                            }
+                        }
                         DebtDetailSheet(
                             debt = activeDetailDebt,
+                            canMergeWithPeers = sameCustomerActive.size >= 2,
                             onDismiss = { detailDebtId = null },
                             onEdit = {
                                 editingDebt = activeDetailDebt
@@ -640,6 +649,27 @@ fun PxLedgerApp(
                             onExtendDue = {
                                 extendingDebt = activeDetailDebt
                                 detailDebtId = null
+                            },
+                            onMerge = {
+                                mergeAnchorDebt = activeDetailDebt
+                                detailDebtId = null
+                            },
+                            onToggleArchive = {
+                                val target = activeDetailDebt
+                                scope.launch {
+                                    isMutating = true
+                                    apiClient.toggleArchiveDebt(prefs.sessionToken, target.id)
+                                        .onSuccess { nextStatus ->
+                                            detailDebtId = null
+                                            showSnack(
+                                                if (nextStatus == "archived") "Piutang diarsipkan."
+                                                else "Piutang dikeluarkan dari arsip."
+                                            )
+                                            reloadDashboard()
+                                        }
+                                        .onFailure { handleApiFailure(it) }
+                                    isMutating = false
+                                }
                             },
                             onRemindWa = {
                                 val waUrl = Formatters.buildWaReminderUrl(activeDetailDebt)
@@ -877,6 +907,34 @@ fun PxLedgerApp(
                             versionName = BuildConfig.VERSION_NAME,
                             versionCode = BuildConfig.VERSION_CODE,
                             onDismiss = { showAboutSheet = false }
+                        )
+                    }
+
+                    val mergeTarget = mergeAnchorDebt
+                    if (mergeTarget != null) {
+                        val candidates = remember(dashboard, mergeTarget) {
+                            dashboard?.debts.orEmpty().filter {
+                                it.customerId == mergeTarget.customerId && it.status == "active"
+                            }
+                        }
+                        MergeDebtsSheet(
+                            anchorDebt = mergeTarget,
+                            candidateDebts = candidates,
+                            isBusy = isMutating,
+                            onDismiss = { mergeAnchorDebt = null },
+                            onSubmit = { req ->
+                                scope.launch {
+                                    isMutating = true
+                                    apiClient.mergeDebts(prefs.sessionToken, req)
+                                        .onSuccess {
+                                            mergeAnchorDebt = null
+                                            showSnack("Piutang berhasil digabungkan.")
+                                            reloadDashboard()
+                                        }
+                                        .onFailure { handleApiFailure(it) }
+                                    isMutating = false
+                                }
+                            }
                         )
                     }
 

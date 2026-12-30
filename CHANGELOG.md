@@ -2,6 +2,12 @@
 
 Semua perubahan penting pada proyek ini dicatat di berkas ini.
 
+## [v0.15.0] — 2026-12-30
+
+- **Gabung Piutang:** Di detail piutang (jika peminjam punya ≥ 2 piutang aktif), kini ada tombol `Gabung Piutang` untuk menyatukan nominal pokok, bunga, serta riwayat cicilan dari beberapa transaksi menjadi satu piutang.
+- **Arsip Piutang:** Tombol `Arsipkan` / `Keluarkan dari Arsip` di detail piutang dan filter `Arsip` di panel `Filter & Urutkan`. Piutang terarsip tidak ikut dihitung ke total aktif/ringkasan.
+- **Fix Kunci Saat Putar Layar:** `appUnlocked` kini disimpan lewat `rememberSaveable` agar rotasi layar tidak memicu layar kunci ulang.
+
 ## [v0.14.4] — 2026-12-30
 
 - **Bento Ringkasan 2×2 (4 Status):** Kartu ringkasan kini menampilkan 4 pil interaktif dalam grid 2×2: `Aktif` + `Telat` di baris atas, `Segera` + `Lunas` di baris bawah — klik langsung memfilter daftar termasuk hutang lunas.

@@ -61,7 +61,7 @@ import com.pratamax.pxledger.ui.theme.PxColors
 import com.pratamax.pxledger.ui.theme.PxFonts
 import com.pratamax.pxledger.ui.theme.PxStr
 
-enum class DebtFilter { ACTIVE, OVERDUE, SOON, PAID, ALL }
+enum class DebtFilter { ACTIVE, OVERDUE, SOON, PAID, ARCHIVED, ALL }
 enum class DebtSortField { RECENT, NAME, DUE, AMOUNT }
 enum class DebtViewMode { BY_DEBT, BY_PERSON }
 
@@ -91,20 +91,21 @@ fun DebtsScreen(
         val q = query.trim().lowercase()
         val byStatus = all.filter { d ->
             when (filter) {
-                DebtFilter.ACTIVE -> d.status != "paid"
+                DebtFilter.ACTIVE -> d.status == "active"
                 DebtFilter.OVERDUE -> {
-                    if (d.status == "paid") false
+                    if (d.status != "active") false
                     else (Formatters.dueDiffDays(d.dueDate) ?: 0L) < 0L
                 }
                 DebtFilter.SOON -> {
-                    if (d.status == "paid") false
+                    if (d.status != "active") false
                     else {
                         val diff = Formatters.dueDiffDays(d.dueDate)
                         diff != null && diff >= 0L && diff <= dueSoonDays
                     }
                 }
                 DebtFilter.PAID -> d.status == "paid"
-                DebtFilter.ALL -> true
+                DebtFilter.ARCHIVED -> d.status == "archived"
+                DebtFilter.ALL -> d.status != "archived"
             }
         }
         val byQuery = if (q.isEmpty()) byStatus else {
@@ -276,6 +277,7 @@ fun DebtsScreen(
                                 FilterChipItem(PxStr.overdueLabel, filter == DebtFilter.OVERDUE) { filter = DebtFilter.OVERDUE }
                                 FilterChipItem(PxStr.dueSoonLabel, filter == DebtFilter.SOON) { filter = DebtFilter.SOON }
                                 FilterChipItem(PxStr.filterPaid, filter == DebtFilter.PAID) { filter = DebtFilter.PAID }
+                                FilterChipItem(PxStr.filterArchived, filter == DebtFilter.ARCHIVED) { filter = DebtFilter.ARCHIVED }
                                 FilterChipItem(PxStr.filterAll, filter == DebtFilter.ALL) { filter = DebtFilter.ALL }
                             }
 

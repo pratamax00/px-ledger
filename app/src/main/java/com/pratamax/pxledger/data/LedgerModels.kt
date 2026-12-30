@@ -136,6 +136,13 @@ data class ExtendDebtRequest(
 )
 
 @Immutable
+data class MergeDebtsRequest(
+    val sourceIds: List<Long>,
+    val dueDate: String? = null,
+    val notes: String = ""
+)
+
+@Immutable
 data class CreatePaymentRequest(
     val amount: Long? = null,
     val payFull: Boolean = false,

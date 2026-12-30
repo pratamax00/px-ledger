@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.fragment.app.FragmentActivity
 import com.pratamax.pxledger.core.AppLockHelper
 import com.pratamax.pxledger.data.ExtendDebtRequest
+import com.pratamax.pxledger.data.MergeDebtsRequest
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -38,6 +39,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ButtonDefaults
@@ -133,11 +135,14 @@ private fun sheetFieldColors() = OutlinedTextFieldDefaults.colors(
 @Composable
 fun DebtDetailSheet(
     debt: DebtDto,
+    canMergeWithPeers: Boolean,
     onDismiss: () -> Unit,
     onEdit: () -> Unit,
     onPay: () -> Unit,
     onTopup: () -> Unit,
     onExtendDue: () -> Unit,
+    onMerge: () -> Unit,
+    onToggleArchive: () -> Unit,
     onRemindWa: () -> Unit,
     onDeleteDebt: () -> Unit,
     onDeletePayment: (PaymentDto) -> Unit
@@ -289,6 +294,36 @@ fun DebtDetailSheet(
                             Text(PxStr.remindWa, color = PxColors.TextPrimary, fontSize = 12.5.sp)
                         }
                     }
+                }
+            }
+
+            Spacer(modifier = Modifier.height(8.dp))
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                if (canMergeWithPeers && debt.status == "active") {
+                    OutlinedButton(
+                        onClick = onMerge,
+                        shape = RoundedCornerShape(10.dp),
+                        border = BorderStroke(1.dp, PxColors.Primary.copy(alpha = 0.5f)),
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        Text(PxStr.mergeDebtsLabel, color = PxColors.TextPrimary, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                    }
+                }
+                OutlinedButton(
+                    onClick = onToggleArchive,
+                    shape = RoundedCornerShape(10.dp),
+                    border = BorderStroke(1.dp, PxColors.Border),
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Text(
+                        text = if (debt.status == "archived") PxStr.unarchiveDebt else PxStr.archiveDebt,
+                        color = PxColors.TextSecondary,
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Medium
+                    )
                 }
             }
 
@@ -2803,6 +2838,201 @@ fun TopupDebtSheet(
                     .height(50.dp)
             ) {
                 Text(PxStr.save, fontWeight = FontWeight.SemiBold, fontSize = 14.5.sp)
+            }
+
+            Spacer(modifier = Modifier.height(14.dp))
+        }
+    }
+}
+
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun MergeDebtsSheet(
+    anchorDebt: DebtDto,
+    candidateDebts: List<DebtDto>,
+    isBusy: Boolean,
+    onDismiss: () -> Unit,
+    onSubmit: (MergeDebtsRequest) -> Unit
+) {
+    var selectedIds by remember(anchorDebt, candidateDebts) {
+        val initial = candidateDebts.take(2).map { it.id }.toSet()
+        mutableStateOf(initial)
+    }
+    var dueDate by remember(anchorDebt) { mutableStateOf(anchorDebt.dueDate.orEmpty()) }
+    var notes by remember { mutableStateOf("") }
+    var showDuePicker by remember { mutableStateOf(false) }
+
+    val sheetState = rememberModalBottomSheetState(
+        skipPartiallyExpanded = true,
+        confirmValueChange = { it != SheetValue.Hidden }
+    )
+
+    if (showDuePicker) {
+        val pickerState = rememberDatePickerState(
+            initialSelectedDateMillis = Formatters.isoToEpochMillis(dueDate) ?: System.currentTimeMillis()
+        )
+        DatePickerDialog(
+            onDismissRequest = { showDuePicker = false },
+            confirmButton = {
+                TextButton(onClick = {
+                    pickerState.selectedDateMillis?.let { dueDate = Formatters.epochMillisToIso(it) }
+                    showDuePicker = false
+                }) { Text(PxStr.save) }
+            },
+            dismissButton = {
+                TextButton(onClick = { showDuePicker = false }) { Text(PxStr.cancel) }
+            }
+        ) { DatePicker(state = pickerState) }
+    }
+
+    val picked = candidateDebts.filter { it.id in selectedIds }
+    val sumPrincipal = picked.sumOf { it.principalAmount }
+    val sumInterest = picked.sumOf { it.interestAmount }
+    val sumTotal = sumPrincipal + sumInterest
+
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = sheetState,
+        dragHandle = null,
+        containerColor = PxColors.SheetBg
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .statusBarsPadding()
+                .navigationBarsPadding()
+                .imePadding()
+                .verticalScroll(rememberScrollState())
+                .padding(start = 18.dp, end = 18.dp, top = 12.dp, bottom = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = PxStr.mergeDebtsTitle,
+                        color = PxColors.TextPrimary,
+                        fontSize = 19.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Text(
+                        text = anchorDebt.customerName,
+                        color = PxColors.TextSecondary,
+                        fontSize = 13.sp
+                    )
+                }
+                IconButton(onClick = onDismiss) {
+                    Icon(PxIcons.Close, contentDescription = PxStr.cancel, tint = PxColors.TextSecondary)
+                }
+            }
+
+            SheetSectionCard(title = PxStr.mergePickHint) {
+                candidateDebts.forEach { d ->
+                    val checked = d.id in selectedIds
+                    Surface(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable {
+                                selectedIds = if (checked) selectedIds - d.id else selectedIds + d.id
+                            },
+                        shape = RoundedCornerShape(10.dp),
+                        color = PxColors.SurfaceElevated,
+                        border = BorderStroke(1.dp, if (checked) PxColors.Primary else PxColors.Border)
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Checkbox(
+                                checked = checked,
+                                onCheckedChange = {
+                                    selectedIds = if (checked) selectedIds - d.id else selectedIds + d.id
+                                }
+                            )
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = "${d.number} · ${Formatters.formatDateId(d.transactionDate)}",
+                                    color = PxColors.TextPrimary,
+                                    fontSize = 12.5.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    fontFamily = PxFonts.Mono
+                                )
+                                Text(
+                                    text = "Pokok ${Formatters.formatRp(d.principalAmount)} · Bunga ${Formatters.formatRp(d.interestAmount)}",
+                                    color = PxColors.TextMuted,
+                                    fontSize = 11.5.sp
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+
+            SheetSectionCard(title = PxStr.sectionSchedule) {
+                PxDateField(
+                    label = PxStr.dueDate,
+                    value = dueDate,
+                    onClick = { showDuePicker = true },
+                    modifier = Modifier.fillMaxWidth()
+                )
+                OutlinedTextField(
+                    value = notes,
+                    onValueChange = { notes = it },
+                    label = { Text(PxStr.notes) },
+                    singleLine = true,
+                    colors = sheetFieldColors(),
+                    shape = RoundedCornerShape(10.dp),
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
+
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(14.dp),
+                color = PxColors.Surface,
+                border = BorderStroke(1.dp, PxColors.Border)
+            ) {
+                Column(
+                    modifier = Modifier.padding(12.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    Text(
+                        text = PxStr.mergeResultLabel,
+                        color = PxColors.TextMuted,
+                        fontSize = 11.5.sp,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                    DetailRow(PxStr.principalAmount, Formatters.formatRp(sumPrincipal))
+                    DetailRow(PxStr.interestLabel, Formatters.formatRp(sumInterest))
+                    HorizontalDivider(color = PxColors.Divider)
+                    DetailRow("Total", Formatters.formatRp(sumTotal), bold = true)
+                }
+            }
+
+            Button(
+                onClick = {
+                    onSubmit(
+                        MergeDebtsRequest(
+                            sourceIds = selectedIds.toList(),
+                            dueDate = dueDate.trim().ifBlank { null },
+                            notes = notes.trim()
+                        )
+                    )
+                },
+                enabled = !isBusy && selectedIds.size >= 2,
+                shape = RoundedCornerShape(12.dp),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = PxColors.Primary,
+                    contentColor = PxColors.OnPrimary
+                ),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(50.dp)
+            ) {
+                Text(PxStr.mergeDebtsLabel, fontWeight = FontWeight.SemiBold, fontSize = 14.5.sp)
             }
 
             Spacer(modifier = Modifier.height(14.dp))
