@@ -1590,6 +1590,18 @@ fun PaySheet(
                                     fontWeight = FontWeight.SemiBold
                                 )
                             } else {
+                                val remIntAfter = (remInterest - split.interestPart).coerceAtLeast(0L)
+                                val remPrinAfter = (remPrincipal - split.principalPart).coerceAtLeast(0L)
+                                if (remIntAfter > 0L) {
+                                    DetailRow(
+                                        label = PxStr.remainingInterestLabel,
+                                        value = Formatters.formatRp(remIntAfter)
+                                    )
+                                }
+                                DetailRow(
+                                    label = PxStr.remainingPrincipalLabel,
+                                    value = Formatters.formatRp(remPrinAfter)
+                                )
                                 DetailRow(
                                     label = PxStr.afterPayLeft,
                                     value = Formatters.formatRp(leftAfter),

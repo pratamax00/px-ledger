@@ -2,6 +2,10 @@
 
 Semua perubahan penting pada proyek ini dicatat di berkas ini.
 
+## [v0.14.3] — 2026-12-30
+
+- **Detail Sisa Pokok & Bunga Setelah Bayar:** Di form cicilan, saat mengisi nominal sebagian, rincian kini menampilkan `Sisa Bunga` dan `Sisa Pokok` yang tersisa setelah pembayaran tersebut, tepat di atas `Sisa setelah bayar`.
+
 ## [v0.14.2] — 2026-12-30
 
 - **Basis Perpanjangan Tempo:** Jika hutang sebelumnya belum punya jatuh tempo (`due_date` kosong), perpanjangan kini otomatis dihitung dari **tanggal pinjam** (bukan tanggal hari ini). Jika sudah punya jatuh tempo, tetap dihitung dari jatuh tempo sebelumnya. Kartu posisi di sheet perpanjangan juga ikut menampilkan tanggal pinjam.
