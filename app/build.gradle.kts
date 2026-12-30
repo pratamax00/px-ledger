@@ -12,8 +12,8 @@ android {
         applicationId = "com.pratamax.pxledger"
         minSdk = 26
         targetSdk = 35
-        versionCode = 21
-        versionName = "0.14.3"
+        versionCode = 22
+        versionName = "0.14.4"
 
         buildConfigField("String", "GOBACK_BASE_URL", "\"https://goback.eu.cc\"")
 

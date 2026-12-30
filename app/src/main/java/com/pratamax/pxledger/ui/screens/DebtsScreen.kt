@@ -62,7 +62,7 @@ import com.pratamax.pxledger.ui.theme.PxFonts
 import com.pratamax.pxledger.ui.theme.PxStr
 
 enum class DebtFilter { ACTIVE, OVERDUE, SOON, PAID, ALL }
-enum class DebtSort { DUE, AMOUNT, RECENT, NAME_ASC, NAME_DESC }
+enum class DebtSortField { RECENT, NAME, DUE, AMOUNT }
 enum class DebtViewMode { BY_DEBT, BY_PERSON }
 
 @Composable
@@ -77,7 +77,8 @@ fun DebtsScreen(
     modifier: Modifier = Modifier
 ) {
     var filter by remember { mutableStateOf(DebtFilter.ACTIVE) }
-    var sort by remember { mutableStateOf(DebtSort.RECENT) }
+    var sortField by remember { mutableStateOf(DebtSortField.RECENT) }
+    var sortAsc by remember { mutableStateOf(false) }
     var viewMode by remember { mutableStateOf(DebtViewMode.BY_DEBT) }
     var filtersExpanded by remember { mutableStateOf(false) }
     var query by remember { mutableStateOf("") }
@@ -85,7 +86,7 @@ fun DebtsScreen(
     val summary = dashboard?.summary
     val dueSoonDays = summary?.dueSoonDays ?: 3
 
-    val filteredDebts = remember(dashboard, filter, sort, query, dueSoonDays) {
+    val filteredDebts = remember(dashboard, filter, sortField, sortAsc, query, dueSoonDays) {
         val all = dashboard?.debts.orEmpty()
         val q = query.trim().lowercase()
         val byStatus = all.filter { d ->
@@ -114,27 +115,39 @@ fun DebtsScreen(
                     d.notes.lowercase().contains(q)
             }
         }
-        when (sort) {
-            DebtSort.DUE -> byQuery.sortedWith(
-                compareBy<DebtDto> { it.status == "paid" }
-                    .thenBy { Formatters.dueDiffDays(it.dueDate) ?: Long.MAX_VALUE }
-                    .thenByDescending { it.remainingTotal }
-            )
-            DebtSort.AMOUNT -> byQuery.sortedByDescending { it.remainingTotal }
-            DebtSort.RECENT -> byQuery.sortedByDescending { it.id }
-            DebtSort.NAME_ASC -> byQuery.sortedBy { it.customerName.lowercase() }
-            DebtSort.NAME_DESC -> byQuery.sortedByDescending { it.customerName.lowercase() }
+        when (sortField) {
+            DebtSortField.DUE -> {
+                if (sortAsc) {
+                    byQuery.sortedWith(
+                        compareBy<DebtDto> { it.status == "paid" }
+                            .thenBy { Formatters.dueDiffDays(it.dueDate) ?: Long.MAX_VALUE }
+                            .thenByDescending { it.remainingTotal }
+                    )
+                } else {
+                    byQuery.sortedWith(
+                        compareBy<DebtDto> { it.status == "paid" }
+                            .thenByDescending { Formatters.dueDiffDays(it.dueDate) ?: Long.MIN_VALUE }
+                            .thenByDescending { it.remainingTotal }
+                    )
+                }
+            }
+            DebtSortField.AMOUNT -> if (sortAsc) byQuery.sortedBy { it.remainingTotal } else byQuery.sortedByDescending { it.remainingTotal }
+            DebtSortField.RECENT -> if (sortAsc) byQuery.sortedBy { it.id } else byQuery.sortedByDescending { it.id }
+            DebtSortField.NAME -> if (sortAsc) byQuery.sortedBy { it.customerName.lowercase() } else byQuery.sortedByDescending { it.customerName.lowercase() }
         }
     }
 
-    val groupedPeople = remember(filteredDebts, sort) {
+    val groupedPeople = remember(filteredDebts, sortField, sortAsc) {
         val groups = filteredDebts.groupBy { it.customerId }.values.toList()
-        when (sort) {
-            DebtSort.NAME_ASC -> groups.sortedBy { it.first().customerName.lowercase() }
-            DebtSort.NAME_DESC -> groups.sortedByDescending { it.first().customerName.lowercase() }
-            DebtSort.AMOUNT -> groups.sortedByDescending { list -> list.sumOf { it.remainingTotal } }
-            DebtSort.DUE -> groups.sortedBy { list -> list.minOf { Formatters.dueDiffDays(it.dueDate) ?: Long.MAX_VALUE } }
-            DebtSort.RECENT -> groups.sortedByDescending { list -> list.maxOf { it.id } }
+        when (sortField) {
+            DebtSortField.NAME -> if (sortAsc) groups.sortedBy { it.first().customerName.lowercase() } else groups.sortedByDescending { it.first().customerName.lowercase() }
+            DebtSortField.AMOUNT -> if (sortAsc) groups.sortedBy { list -> list.sumOf { it.remainingTotal } } else groups.sortedByDescending { list -> list.sumOf { it.remainingTotal } }
+            DebtSortField.DUE -> if (sortAsc) {
+                groups.sortedBy { list -> list.minOf { Formatters.dueDiffDays(it.dueDate) ?: Long.MAX_VALUE } }
+            } else {
+                groups.sortedByDescending { list -> list.maxOf { Formatters.dueDiffDays(it.dueDate) ?: Long.MIN_VALUE } }
+            }
+            DebtSortField.RECENT -> if (sortAsc) groups.sortedBy { list -> list.minOf { it.id } } else groups.sortedByDescending { list -> list.maxOf { it.id } }
         }
     }
 
@@ -227,12 +240,12 @@ fun DebtsScreen(
                         }
                     }
 
-                    val activeSortLabel = when (sort) {
-                        DebtSort.DUE -> "${PxStr.sortDue} ↑"
-                        DebtSort.AMOUNT -> "${PxStr.sortAmount} ↓"
-                        DebtSort.RECENT -> "${PxStr.sortRecent} ↓"
-                        DebtSort.NAME_ASC -> PxStr.sortNameAsc
-                        DebtSort.NAME_DESC -> PxStr.sortNameDesc
+                    val arrow = if (sortAsc) "↑" else "↓"
+                    val activeSortLabel = when (sortField) {
+                        DebtSortField.RECENT -> "${PxStr.sortRecent} $arrow"
+                        DebtSortField.NAME -> if (sortAsc) PxStr.sortNameAsc else PxStr.sortNameDesc
+                        DebtSortField.DUE -> "${PxStr.sortDue} $arrow"
+                        DebtSortField.AMOUNT -> "${PxStr.sortAmount} $arrow"
                     }
                     Text(
                         text = activeSortLabel,
@@ -280,13 +293,29 @@ fun DebtsScreen(
                                 horizontalArrangement = Arrangement.spacedBy(6.dp)
                             ) {
                                 listOf(
-                                    DebtSort.RECENT to "${PxStr.sortRecent} ↓",
-                                    DebtSort.NAME_ASC to PxStr.sortNameAsc,
-                                    DebtSort.NAME_DESC to PxStr.sortNameDesc,
-                                    DebtSort.DUE to "${PxStr.sortDue} ↑",
-                                    DebtSort.AMOUNT to "${PxStr.sortAmount} ↓"
-                                ).forEach { (s, lbl) ->
-                                    FilterChipItem(lbl, sort == s) { sort = s }
+                                    DebtSortField.RECENT to PxStr.sortRecent,
+                                    DebtSortField.NAME to PxStr.customerName.substringBefore(" "),
+                                    DebtSortField.DUE to PxStr.dueDateShort,
+                                    DebtSortField.AMOUNT to PxStr.sortAmount
+                                ).forEach { (field, baseLabel) ->
+                                    val selected = sortField == field
+                                    val chipLabel = if (selected) {
+                                        if (field == DebtSortField.NAME) {
+                                            if (sortAsc) PxStr.sortNameAsc else PxStr.sortNameDesc
+                                        } else {
+                                            "$baseLabel ${if (sortAsc) "↑" else "↓"}"
+                                        }
+                                    } else {
+                                        if (field == DebtSortField.NAME) PxStr.sortNameAsc else baseLabel
+                                    }
+                                    FilterChipItem(chipLabel, selected) {
+                                        if (sortField == field) {
+                                            sortAsc = !sortAsc
+                                        } else {
+                                            sortField = field
+                                            sortAsc = (field == DebtSortField.NAME || field == DebtSortField.DUE)
+                                        }
+                                    }
                                 }
                             }
                         }
@@ -466,34 +495,49 @@ private fun SummaryCard(
 
             Spacer(modifier = Modifier.height(12.dp))
 
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                StatPill(
-                    label = PxStr.activeLabel,
-                    count = summary.activeCount,
-                    valueColor = PxColors.TextPrimary,
-                    selected = filter == DebtFilter.ACTIVE,
-                    onClick = { onSelectFilter(DebtFilter.ACTIVE) },
-                    modifier = Modifier.weight(1f)
-                )
-                StatPill(
-                    label = PxStr.overdueLabel,
-                    count = summary.overdueCount,
-                    valueColor = PxColors.Destructive,
-                    selected = filter == DebtFilter.OVERDUE,
-                    onClick = { onSelectFilter(DebtFilter.OVERDUE) },
-                    modifier = Modifier.weight(1f)
-                )
-                StatPill(
-                    label = PxStr.dueSoonLabel,
-                    count = summary.dueSoonCount,
-                    valueColor = PxColors.Warning,
-                    selected = filter == DebtFilter.SOON,
-                    onClick = { onSelectFilter(DebtFilter.SOON) },
-                    modifier = Modifier.weight(1f)
-                )
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    StatPill(
+                        label = PxStr.activeLabel,
+                        count = summary.activeCount,
+                        valueColor = PxColors.TextPrimary,
+                        selected = filter == DebtFilter.ACTIVE,
+                        onClick = { onSelectFilter(DebtFilter.ACTIVE) },
+                        modifier = Modifier.weight(1f)
+                    )
+                    StatPill(
+                        label = PxStr.overdueLabel,
+                        count = summary.overdueCount,
+                        valueColor = PxColors.Destructive,
+                        selected = filter == DebtFilter.OVERDUE,
+                        onClick = { onSelectFilter(DebtFilter.OVERDUE) },
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    StatPill(
+                        label = PxStr.dueSoonLabel,
+                        count = summary.dueSoonCount,
+                        valueColor = PxColors.Warning,
+                        selected = filter == DebtFilter.SOON,
+                        onClick = { onSelectFilter(DebtFilter.SOON) },
+                        modifier = Modifier.weight(1f)
+                    )
+                    StatPill(
+                        label = PxStr.filterPaid,
+                        count = summary.paidCount,
+                        valueColor = PxColors.RunningGreen,
+                        selected = filter == DebtFilter.PAID,
+                        onClick = { onSelectFilter(DebtFilter.PAID) },
+                        modifier = Modifier.weight(1f)
+                    )
+                }
             }
 
             Spacer(modifier = Modifier.height(10.dp))

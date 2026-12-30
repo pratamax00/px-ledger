@@ -2,6 +2,11 @@
 
 Semua perubahan penting pada proyek ini dicatat di berkas ini.
 
+## [v0.14.4] — 2026-12-30
+
+- **Bento Ringkasan 2×2 (4 Status):** Kartu ringkasan kini menampilkan 4 pil interaktif dalam grid 2×2: `Aktif` + `Telat` di baris atas, `Segera` + `Lunas` di baris bawah — klik langsung memfilter daftar termasuk hutang lunas.
+- **Sort Dua Arah di Semua Pilihan:** Chip `Terbaru`, `Nama`, `Tempo`, dan `Nominal` masing-masing bisa ditekan ulang untuk membalik arah urutan (`↑` naik / `↓` turun, `A-Z` ↔ `Z-A`).
+
 ## [v0.14.3] — 2026-12-30
 
 - **Detail Sisa Pokok & Bunga Setelah Bayar:** Di form cicilan, saat mengisi nominal sebagian, rincian kini menampilkan `Sisa Bunga` dan `Sisa Pokok` yang tersisa setelah pembayaran tersebut, tepat di atas `Sisa setelah bayar`.
