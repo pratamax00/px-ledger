@@ -13,10 +13,16 @@ data class LedgerPrefs(
     val language: String = "id",
     val sessionToken: String = "",
     val username: String = "",
-    val banks: List<String> = DEFAULT_BANKS
+    val banks: List<String> = DEFAULT_BANKS,
+    val lockEnabled: Boolean = false,
+    val lockPinHash: String = "",
+    val biometricEnabled: Boolean = false,
+    val lockPromptDismissed: Boolean = false,
+    val recoveryWaPhone: String = DEFAULT_RECOVERY_WA
 ) {
     companion object {
         const val CURRENT_SCHEMA_VERSION = 1
+        const val DEFAULT_RECOVERY_WA = "6285156586407"
         val DEFAULT_BANKS = listOf("SeaBank", "DANA")
     }
 }
@@ -43,7 +49,13 @@ class LedgerPrefsStore(context: Context) {
                             if (name.isNotEmpty()) add(name)
                         }
                     }
-                }?.takeIf { it.isNotEmpty() } ?: LedgerPrefs.DEFAULT_BANKS
+                }?.takeIf { it.isNotEmpty() } ?: LedgerPrefs.DEFAULT_BANKS,
+                lockEnabled = json.optBoolean("lockEnabled", false),
+                lockPinHash = json.optString("lockPinHash", ""),
+                biometricEnabled = json.optBoolean("biometricEnabled", false),
+                lockPromptDismissed = json.optBoolean("lockPromptDismissed", false),
+                recoveryWaPhone = json.optString("recoveryWaPhone", LedgerPrefs.DEFAULT_RECOVERY_WA)
+                    .ifBlank { LedgerPrefs.DEFAULT_RECOVERY_WA }
             )
         }.getOrElse { LedgerPrefs() }
     }
@@ -57,6 +69,11 @@ class LedgerPrefsStore(context: Context) {
             put("sessionToken", prefs.sessionToken)
             put("username", prefs.username)
             put("banks", JSONArray(prefs.banks))
+            put("lockEnabled", prefs.lockEnabled)
+            put("lockPinHash", prefs.lockPinHash)
+            put("biometricEnabled", prefs.biometricEnabled)
+            put("lockPromptDismissed", prefs.lockPromptDismissed)
+            put("recoveryWaPhone", prefs.recoveryWaPhone)
         }
         val tmp = File(prefsFile.parentFile, "${prefsFile.name}.tmp")
         tmp.writeText(json.toString(), Charsets.UTF_8)

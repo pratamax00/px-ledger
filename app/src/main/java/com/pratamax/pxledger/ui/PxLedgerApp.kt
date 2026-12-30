@@ -10,6 +10,9 @@ import androidx.compose.foundation.clickable
 import androidx.compose.material3.Surface
 import com.pratamax.pxledger.BuildConfig
 import com.pratamax.pxledger.ui.components.AboutAppSheet
+import com.pratamax.pxledger.core.AppLockHelper
+import com.pratamax.pxledger.ui.components.AppLockScreen
+import com.pratamax.pxledger.ui.components.SetupPinDialog
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.animateFloatAsState
@@ -128,6 +131,9 @@ fun PxLedgerApp(
     var extendingDebt by remember { mutableStateOf<DebtDto?>(null) }
     var topupDebtTarget by remember { mutableStateOf<DebtDto?>(null) }
     var showAboutSheet by remember { mutableStateOf(false) }
+    var appUnlocked by remember { mutableStateOf(!prefs.lockEnabled || prefs.lockPinHash.isBlank()) }
+    var showSetupPinDialog by remember { mutableStateOf(false) }
+    var showLockRecommend by remember { mutableStateOf(false) }
     var fabExpanded by remember { mutableStateOf(false) }
     var editingCustomer by remember { mutableStateOf<CustomerDto?>(null) }
     var pendingDeleteDebt by remember { mutableStateOf<DebtDto?>(null) }
@@ -186,6 +192,9 @@ fun PxLedgerApp(
                             prefsStore.save(prefs)
                         }
                         isAuthed = true
+                if (!prefs.lockEnabled && !prefs.lockPromptDismissed) {
+                    showLockRecommend = true
+                }
                         apiClient.fetchDashboard(prefs.sessionToken)
                             .onSuccess { dashboard = it }
                             .onFailure { handleApiFailure(it) }
@@ -224,6 +233,9 @@ fun PxLedgerApp(
                                     )
                                     prefsStore.save(prefs)
                                     isAuthed = true
+                if (!prefs.lockEnabled && !prefs.lockPromptDismissed) {
+                    showLockRecommend = true
+                }
                                     apiClient.fetchDashboard(res.token)
                                         .onSuccess { dashboard = it }
                                         .onFailure { handleApiFailure(it) }
@@ -235,6 +247,22 @@ fun PxLedgerApp(
                         }
                     }
                 )
+                !appUnlocked && prefs.lockEnabled && prefs.lockPinHash.isNotBlank() -> {
+                    AppLockScreen(
+                        username = prefs.username,
+                        pinHash = prefs.lockPinHash,
+                        biometricEnabled = prefs.biometricEnabled,
+                        recoveryWaPhone = prefs.recoveryWaPhone,
+                        onUnlocked = { appUnlocked = true },
+                        onResetViaCode = {
+                            prefs = prefs.copy(lockEnabled = false, lockPinHash = "", biometricEnabled = false)
+                            prefsStore.save(prefs)
+                            appUnlocked = true
+                            showSetupPinDialog = true
+                        }
+                    )
+                }
+
                 else -> {
                     val activeDetailDebt = remember(dashboard, detailDebtId) {
                         val id = detailDebtId ?: return@remember null
@@ -499,6 +527,25 @@ fun PxLedgerApp(
                                         username = prefs.username,
                                         serverUrl = apiClient.baseUrl,
                                         dueSoonDays = dashboard?.summary?.dueSoonDays ?: 3,
+                                        lockEnabled = prefs.lockEnabled,
+                                        biometricEnabled = prefs.biometricEnabled,
+                                        recoveryWaPhone = prefs.recoveryWaPhone,
+                                        onOpenPinSetup = { showSetupPinDialog = true },
+                                        onDisableLock = {
+                                            prefs = prefs.copy(lockEnabled = false, lockPinHash = "", biometricEnabled = false)
+                                            prefsStore.save(prefs)
+                                            appUnlocked = true
+                                            showSnack("Kunci aplikasi dimatikan.")
+                                        },
+                                        onToggleBiometric = { enabled ->
+                                            prefs = prefs.copy(biometricEnabled = enabled)
+                                            prefsStore.save(prefs)
+                                        },
+                                        onSaveRecoveryWa = { phone ->
+                                            prefs = prefs.copy(recoveryWaPhone = phone)
+                                            prefsStore.save(prefs)
+                                            showSnack("No. WA pemulihan disimpan.")
+                                        },
                                         onSelectTheme = { mode ->
                                             prefs = prefs.copy(themeMode = mode)
                                             prefsStore.save(prefs)
@@ -703,29 +750,73 @@ fun PxLedgerApp(
                             debt = extendTarget,
                             isBusy = isMutating,
                             onDismiss = { extendingDebt = null },
-                            onSubmit = { newDue, newType, newRate, updatedNotes ->
+                            onSubmit = { req ->
                                 scope.launch {
                                     isMutating = true
-                                    apiClient.updateDebt(
-                                        prefs.sessionToken,
-                                        extendTarget.id,
-                                        UpdateDebtRequest(
-                                            customerName = extendTarget.customerName,
-                                            customerPhone = extendTarget.customerPhone,
-                                            principalAmount = extendTarget.principalAmount,
-                                            interestType = newType,
-                                            interestRate = newRate,
-                                            transactionDate = extendTarget.transactionDate,
-                                            dueDate = newDue,
-                                            notes = updatedNotes
-                                        )
-                                    ).onSuccess {
-                                        extendingDebt = null
-                                        showSnack("Jatuh tempo diperpanjang.")
-                                        reloadDashboard()
-                                    }.onFailure { handleApiFailure(it) }
+                                    apiClient.extendDebt(prefs.sessionToken, extendTarget.id, req)
+                                        .onSuccess {
+                                            extendingDebt = null
+                                            showSnack("Jatuh tempo diperpanjang.")
+                                            reloadDashboard()
+                                        }
+                                        .onFailure { handleApiFailure(it) }
                                     isMutating = false
                                 }
+                            }
+                        )
+                    }
+
+                    if (showLockRecommend) {
+                        AlertDialog(
+                            onDismissRequest = {
+                                showLockRecommend = false
+                                prefs = prefs.copy(lockPromptDismissed = true)
+                                prefsStore.save(prefs)
+                            },
+                            containerColor = PxColors.Surface,
+                            title = { Text(strings.lockRecommendTitle, color = PxColors.TextPrimary, fontWeight = FontWeight.Bold) },
+                            text = { Text(strings.lockRecommendDesc, color = PxColors.TextSecondary, fontSize = 13.sp) },
+                            confirmButton = {
+                                androidx.compose.material3.Button(
+                                    onClick = {
+                                        showLockRecommend = false
+                                        prefs = prefs.copy(lockPromptDismissed = true)
+                                        prefsStore.save(prefs)
+                                        showSetupPinDialog = true
+                                    },
+                                    colors = androidx.compose.material3.ButtonDefaults.buttonColors(
+                                        containerColor = PxColors.Primary,
+                                        contentColor = PxColors.OnPrimary
+                                    )
+                                ) { Text(strings.setupNow) }
+                            },
+                            dismissButton = {
+                                TextButton(
+                                    onClick = {
+                                        showLockRecommend = false
+                                        prefs = prefs.copy(lockPromptDismissed = true)
+                                        prefsStore.save(prefs)
+                                    }
+                                ) { Text(strings.laterLabel, color = PxColors.TextSecondary) }
+                            }
+                        )
+                    }
+
+                    if (showSetupPinDialog) {
+                        SetupPinDialog(
+                            initialBiometric = prefs.biometricEnabled,
+                            onDismiss = { showSetupPinDialog = false },
+                            onSave = { pin, bio ->
+                                prefs = prefs.copy(
+                                    lockEnabled = true,
+                                    lockPinHash = AppLockHelper.hashPin(pin),
+                                    biometricEnabled = bio,
+                                    lockPromptDismissed = true
+                                )
+                                prefsStore.save(prefs)
+                                showSetupPinDialog = false
+                                appUnlocked = true
+                                showSnack("PIN kunci aplikasi aktif.")
                             }
                         )
                     }

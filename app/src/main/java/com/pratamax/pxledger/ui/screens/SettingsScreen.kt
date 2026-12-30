@@ -49,6 +49,13 @@ fun SettingsScreen(
     username: String,
     serverUrl: String,
     dueSoonDays: Int,
+    lockEnabled: Boolean,
+    biometricEnabled: Boolean,
+    recoveryWaPhone: String,
+    onOpenPinSetup: () -> Unit,
+    onDisableLock: () -> Unit,
+    onToggleBiometric: (Boolean) -> Unit,
+    onSaveRecoveryWa: (String) -> Unit,
     onSelectTheme: (String) -> Unit,
     onSelectLanguage: (String) -> Unit,
     onSaveDueSoonDays: (Int) -> Unit,
@@ -58,12 +65,105 @@ fun SettingsScreen(
     modifier: Modifier = Modifier
 ) {
     var dueInput by remember(dueSoonDays) { mutableStateOf(dueSoonDays.toString()) }
+    var waInput by remember(recoveryWaPhone) { mutableStateOf(recoveryWaPhone) }
 
     LazyColumn(
         modifier = modifier.fillMaxSize(),
         contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 36.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
+
+        item {
+            SettingsCard(title = PxStr.appLockTitle) {
+                Text(
+                    text = PxStr.appLockDesc,
+                    color = PxColors.TextMuted,
+                    fontSize = 12.sp
+                )
+                Spacer(modifier = Modifier.height(10.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Button(
+                        onClick = onOpenPinSetup,
+                        shape = RoundedCornerShape(10.dp),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = PxColors.Primary,
+                            contentColor = PxColors.OnPrimary
+                        ),
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        Text(
+                            text = if (lockEnabled) PxStr.changePinLabel else PxStr.setPinLabel,
+                            fontSize = 12.5.sp,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                    }
+                    if (lockEnabled) {
+                        OutlinedButton(
+                            onClick = onDisableLock,
+                            shape = RoundedCornerShape(10.dp),
+                            border = BorderStroke(1.dp, PxColors.Destructive.copy(alpha = 0.5f)),
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            Text(
+                                text = PxStr.disableLockLabel,
+                                color = PxColors.Destructive,
+                                fontSize = 12.5.sp
+                            )
+                        }
+                    }
+                }
+                if (lockEnabled) {
+                    Spacer(modifier = Modifier.height(10.dp))
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = PxStr.biometricLabel,
+                            color = PxColors.TextPrimary,
+                            fontSize = 12.5.sp,
+                            modifier = Modifier.weight(1f)
+                        )
+                        androidx.compose.material3.Switch(
+                            checked = biometricEnabled,
+                            onCheckedChange = onToggleBiometric
+                        )
+                    }
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        OutlinedTextField(
+                            value = waInput,
+                            onValueChange = { waInput = it },
+                            label = { Text(PxStr.recoveryWaLabel) },
+                            singleLine = true,
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
+                            shape = RoundedCornerShape(10.dp),
+                            modifier = Modifier.weight(1f)
+                        )
+                        Button(
+                            onClick = { onSaveRecoveryWa(waInput.trim()) },
+                            enabled = waInput.isNotBlank(),
+                            shape = RoundedCornerShape(10.dp),
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = PxColors.Primary,
+                                contentColor = PxColors.OnPrimary
+                            )
+                        ) {
+                            Text(PxStr.save, fontSize = 12.sp)
+                        }
+                    }
+                }
+            }
+        }
+
         item {
             SettingsCard(title = PxStr.settingsTheme) {
                 Row(

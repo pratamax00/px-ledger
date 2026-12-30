@@ -116,6 +116,21 @@ class GoBackApiClient(
         }
     }
 
+    suspend fun extendDebt(token: String, debtId: Long, req: ExtendDebtRequest): Result<Unit> = withContext(Dispatchers.IO) {
+        runCatching {
+            val payload = JSONObject().apply {
+                put("new_due_date", req.newDueDate)
+                put("extra_periods", req.extraPeriods)
+                put("extra_interest_type", req.extraInterestType)
+                if (req.extraInterestType == "flat_percentage") put("extra_interest_rate", req.extraInterestRate)
+                if (req.extraInterestType == "fixed_amount") put("extra_interest_amount", req.extraInterestAmount)
+                if (req.notes.isNotBlank()) put("notes", req.notes.trim())
+            }
+            request("POST", "/api/debts/$debtId/extend", token = token, body = payload.toString())
+            Unit
+        }
+    }
+
     suspend fun deleteDebt(token: String, debtId: Long): Result<Unit> = withContext(Dispatchers.IO) {
         runCatching {
             request("DELETE", "/api/debts/$debtId", token = token)

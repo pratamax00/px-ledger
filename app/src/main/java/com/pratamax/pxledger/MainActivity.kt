@@ -7,12 +7,13 @@ import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.fragment.app.FragmentActivity
 import com.pratamax.pxledger.core.updater.GitHubUpdater
 import com.pratamax.pxledger.data.GoBackApiClient
 import com.pratamax.pxledger.data.LedgerPrefsStore
 import com.pratamax.pxledger.ui.PxLedgerApp
 
-class MainActivity : ComponentActivity() {
+class MainActivity : FragmentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)

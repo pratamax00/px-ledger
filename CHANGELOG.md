@@ -2,6 +2,12 @@
 
 Semua perubahan penting pada proyek ini dicatat di berkas ini.
 
+## [v0.12.0] — 2026-12-30
+
+- **Standarisasi Periode & Bunga (Tambah Hutang + Perpanjang Tempo):** Keduanya kini memakai pola yang sama: 3 mode periode (`30 Harian`, `Per Hari`, `Per Tanggal`), pilihan jumlah periode (`1`, `2`, `3`, `6`, `Lainnya`), serta metode bunga `Tanpa Tambahan`, `10%`, `20%`, `Nominal (Rp)`, dan `Lainnya` — semua dihitung flat dari pokok dikali jumlah periode lewat endpoint `POST /api/debts/:id/extend` (memperbaiki bug preset 10%/20% sebelumnya).
+- **Jarak Aman Status Bar di Semua Pop-up:** Seluruh bottom sheet kini memakai `statusBarsPadding()` dan padding atas `12dp` agar judul tidak terpotong status bar.
+- **Kunci Aplikasi (PIN + Biometrik + Lupa PIN via WA):** Opsional tanpa wajib di awal (muncul dialog rekomendasi sekali setelah login, bisa diatur kapan saja di Setelan). Mendukung PIN 4–6 digit, sidik jari/wajah Android (`androidx.biometric`), dan lupa PIN yang mengirim kode reset 6 digit ke WhatsApp.
+
 ## [v0.11.0] — 2026-12-30
 
 - **Semua Pop-up Anti-Tutup saat Scroll:** Seluruh bottom sheet (`DebtDetailSheet`, `DebtFormSheet`, `PaySheet`, `CustomerEditSheet`, `ExtendDueSheet`, `AboutAppSheet`, `TopupDebtSheet`) menonaktifkan gesture tarik-tutup saat scroll dan memakai tombol `X` di pojok kanan atas.

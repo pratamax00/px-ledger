@@ -126,6 +126,16 @@ data class TopupDebtRequest(
 )
 
 @Immutable
+data class ExtendDebtRequest(
+    val newDueDate: String,
+    val extraPeriods: Int = 1,
+    val extraInterestType: String = "none",
+    val extraInterestRate: Double = 0.0,
+    val extraInterestAmount: Long = 0L,
+    val notes: String = ""
+)
+
+@Immutable
 data class CreatePaymentRequest(
     val amount: Long? = null,
     val payFull: Boolean = false,
