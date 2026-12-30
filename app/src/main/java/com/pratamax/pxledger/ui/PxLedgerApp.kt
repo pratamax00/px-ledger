@@ -128,6 +128,7 @@ fun PxLedgerApp(
     var showCreateDebt by remember { mutableStateOf(false) }
     var editingDebt by remember { mutableStateOf<DebtDto?>(null) }
     var payingDebt by remember { mutableStateOf<DebtDto?>(null) }
+    var pendingPayFullDebt by remember { mutableStateOf<DebtDto?>(null) }
     var extendingDebt by remember { mutableStateOf<DebtDto?>(null) }
     var topupDebtTarget by remember { mutableStateOf<DebtDto?>(null) }
     var showAboutSheet by remember { mutableStateOf(false) }
@@ -502,6 +503,7 @@ fun PxLedgerApp(
                                         dashboard = dashboard,
                                         onOpenDetail = { detailDebtId = it.id },
                                         onQuickPay = { payingDebt = it },
+                                        onQuickPayFull = { pendingPayFullDebt = it },
                                         onExtendDue = { extendingDebt = it },
                                         onAddDebt = { showCreateDebt = true },
                                         onRemindWa = { debt ->
@@ -685,6 +687,55 @@ fun PxLedgerApp(
                                         }
                                         .onFailure { handleApiFailure(it) }
                                     isMutating = false
+                                }
+                            }
+                        )
+                    }
+
+                    val quickFull = pendingPayFullDebt
+                    if (quickFull != null) {
+                        AlertDialog(
+                            onDismissRequest = { pendingPayFullDebt = null },
+                            containerColor = PxColors.Surface,
+                            title = { Text(strings.confirmPayFullTitle, color = PxColors.TextPrimary, fontWeight = FontWeight.Bold) },
+                            text = {
+                                Text(
+                                    text = "${quickFull.customerName} · ${Formatters.formatRp(quickFull.remainingTotal)}",
+                                    color = PxColors.TextSecondary,
+                                    fontSize = 13.5.sp
+                                )
+                            },
+                            confirmButton = {
+                                androidx.compose.material3.Button(
+                                    onClick = {
+                                        val d = quickFull
+                                        pendingPayFullDebt = null
+                                        scope.launch {
+                                            isMutating = true
+                                            apiClient.createPayment(
+                                                prefs.sessionToken,
+                                                d.id,
+                                                com.pratamax.pxledger.data.CreatePaymentRequest(
+                                                    payFull = true,
+                                                    paymentDate = Formatters.todayIso(),
+                                                    paymentMethod = "cash"
+                                                )
+                                            ).onSuccess {
+                                                showSnack("Hutang ditandai lunas.")
+                                                reloadDashboard()
+                                            }.onFailure { handleApiFailure(it) }
+                                            isMutating = false
+                                        }
+                                    },
+                                    colors = androidx.compose.material3.ButtonDefaults.buttonColors(
+                                        containerColor = PxColors.RunningGreen,
+                                        contentColor = PxColors.OnPrimary
+                                    )
+                                ) { Text(strings.confirmProceed) }
+                            },
+                            dismissButton = {
+                                TextButton(onClick = { pendingPayFullDebt = null }) {
+                                    Text(strings.cancel, color = PxColors.TextSecondary)
                                 }
                             }
                         )

@@ -167,7 +167,13 @@ data class PxStrings(
     val forgotPinLabel: String,
     val useBiometricLabel: String,
     val recoveryWaLabel: String,
-    val resetCodeLabel: String
+    val resetCodeLabel: String,
+    val viewByDebt: String,
+    val viewByPerson: String,
+    val moreActions: String,
+    val hideActions: String,
+    val activeDebtsCount: String,
+    val noDueDate: String
 )
 
 private val IdStrings = PxStrings(
@@ -330,7 +336,13 @@ private val IdStrings = PxStrings(
     forgotPinLabel = "Lupa PIN? Kirim ke WA",
     useBiometricLabel = "Gunakan Biometrik",
     recoveryWaLabel = "No. WA Lupa PIN",
-    resetCodeLabel = "Kode Reset (kirim via WA)"
+    resetCodeLabel = "Kode Reset (kirim via WA)",
+    viewByDebt = "Per Hutang",
+    viewByPerson = "Per Orang",
+    moreActions = "Aksi",
+    hideActions = "Sembunyikan",
+    activeDebtsCount = "%d hutang aktif",
+    noDueDate = "Tanpa tempo"
 )
 
 private val EnStrings = PxStrings(
@@ -493,7 +505,13 @@ private val EnStrings = PxStrings(
     forgotPinLabel = "Forgot PIN? Send via WA",
     useBiometricLabel = "Use Biometrics",
     recoveryWaLabel = "Recovery WA Phone",
-    resetCodeLabel = "Reset Code (via WA)"
+    resetCodeLabel = "Reset Code (via WA)",
+    viewByDebt = "By Debt",
+    viewByPerson = "By Person",
+    moreActions = "Actions",
+    hideActions = "Hide",
+    activeDebtsCount = "%d active",
+    noDueDate = "No due date"
 )
 
 val LocalPxStrings = staticCompositionLocalOf { IdStrings }

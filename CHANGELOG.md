@@ -2,6 +2,12 @@
 
 Semua perubahan penting pada proyek ini dicatat di berkas ini.
 
+## [v0.13.0] — 2026-12-30
+
+- **Kartu Hutang Lebih Jelas & Rapi:** Info tanggal dipisah menjadi 2 kotak berlabel tegas (`Pinjam` dan `Tempo`), sejajar dengan 2 kotak nominal (`Sisa` dan `Terbayar`) + progress bar.
+- **Aksi Nyamping Bisa Disembunyikan:** Tombol utama di kartu tinggal `Catat Cicilan` + tombol `Aksi`. Saat `Aksi` ditekan, muncul baris tombol nyamping (`Lunasi Semua` berkonfirmasi, `Perpanjang Tempo`, `WA`) dan bisa disembunyikan kembali.
+- **Mode Tampilan Per Hutang / Per Orang:** Toggle `Per Hutang` | `Per Orang` di beranda — mode `Per Orang` mengelompokkan semua hutang milik satu peminjam dalam satu kartu ringkas yang bisa di-expand.
+
 ## [v0.12.0] — 2026-12-30
 
 - **Standarisasi Periode & Bunga (Tambah Hutang + Perpanjang Tempo):** Keduanya kini memakai pola yang sama: 3 mode periode (`30 Harian`, `Per Hari`, `Per Tanggal`), pilihan jumlah periode (`1`, `2`, `3`, `6`, `Lainnya`), serta metode bunga `Tanpa Tambahan`, `10%`, `20%`, `Nominal (Rp)`, dan `Lainnya` — semua dihitung flat dari pokok dikali jumlah periode lewat endpoint `POST /api/debts/:id/extend` (memperbaiki bug preset 10%/20% sebelumnya).

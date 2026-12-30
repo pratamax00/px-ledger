@@ -63,12 +63,14 @@ import com.pratamax.pxledger.ui.theme.PxStr
 
 enum class DebtFilter { ACTIVE, OVERDUE, SOON, PAID, ALL }
 enum class DebtSort { DUE, AMOUNT, RECENT, NAME_ASC, NAME_DESC }
+enum class DebtViewMode { BY_DEBT, BY_PERSON }
 
 @Composable
 fun DebtsScreen(
     dashboard: DashboardPayload?,
     onOpenDetail: (DebtDto) -> Unit,
     onQuickPay: (DebtDto) -> Unit,
+    onQuickPayFull: (DebtDto) -> Unit,
     onExtendDue: (DebtDto) -> Unit,
     onRemindWa: (DebtDto) -> Unit,
     onAddDebt: () -> Unit,
@@ -76,6 +78,7 @@ fun DebtsScreen(
 ) {
     var filter by remember { mutableStateOf(DebtFilter.ACTIVE) }
     var sort by remember { mutableStateOf(DebtSort.RECENT) }
+    var viewMode by remember { mutableStateOf(DebtViewMode.BY_DEBT) }
     var query by remember { mutableStateOf("") }
 
     val summary = dashboard?.summary
@@ -120,6 +123,17 @@ fun DebtsScreen(
             DebtSort.RECENT -> byQuery.sortedByDescending { it.id }
             DebtSort.NAME_ASC -> byQuery.sortedBy { it.customerName.lowercase() }
             DebtSort.NAME_DESC -> byQuery.sortedByDescending { it.customerName.lowercase() }
+        }
+    }
+
+    val groupedPeople = remember(filteredDebts, sort) {
+        val groups = filteredDebts.groupBy { it.customerId }.values.toList()
+        when (sort) {
+            DebtSort.NAME_ASC -> groups.sortedBy { it.first().customerName.lowercase() }
+            DebtSort.NAME_DESC -> groups.sortedByDescending { it.first().customerName.lowercase() }
+            DebtSort.AMOUNT -> groups.sortedByDescending { list -> list.sumOf { it.remainingTotal } }
+            DebtSort.DUE -> groups.sortedBy { list -> list.minOf { Formatters.dueDiffDays(it.dueDate) ?: Long.MAX_VALUE } }
+            DebtSort.RECENT -> groups.sortedByDescending { list -> list.maxOf { it.id } }
         }
     }
 
@@ -237,6 +251,39 @@ fun DebtsScreen(
                         }
                     }
                 }
+
+                // Segmented mode: Per Hutang | Per Orang
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    listOf(
+                        DebtViewMode.BY_DEBT to PxStr.viewByDebt,
+                        DebtViewMode.BY_PERSON to PxStr.viewByPerson
+                    ).forEach { (mode, label) ->
+                        val active = viewMode == mode
+                        Surface(
+                            modifier = Modifier
+                                .weight(1f)
+                                .clickable { viewMode = mode },
+                            shape = RoundedCornerShape(10.dp),
+                            color = if (active) PxColors.Primary else PxColors.Surface,
+                            border = BorderStroke(1.dp, if (active) PxColors.Primary else PxColors.Border)
+                        ) {
+                            Box(
+                                modifier = Modifier.padding(vertical = 8.dp),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text(
+                                    text = label,
+                                    color = if (active) PxColors.OnPrimary else PxColors.TextSecondary,
+                                    fontSize = 12.sp,
+                                    fontWeight = FontWeight.SemiBold
+                                )
+                            }
+                        }
+                    }
+                }
             }
         }
 
@@ -260,15 +307,26 @@ fun DebtsScreen(
                     }
                 }
             }
-        } else {
+        } else if (viewMode == DebtViewMode.BY_DEBT) {
             items(filteredDebts, key = { it.id }) { debt ->
                 DebtCard(
                     debt = debt,
                     dueSoonDays = dueSoonDays,
                     onClick = { onOpenDetail(debt) },
                     onQuickPay = { onQuickPay(debt) },
+                    onQuickPayFull = { onQuickPayFull(debt) },
                     onExtendDue = { onExtendDue(debt) },
                     onRemindWa = { onRemindWa(debt) },
+                    modifier = Modifier.animateItem()
+                )
+            }
+        } else {
+            items(groupedPeople, key = { it.first().customerId }) { debtsOfPerson ->
+                PersonDebtGroupCard(
+                    debts = debtsOfPerson,
+                    dueSoonDays = dueSoonDays,
+                    onOpenDetail = onOpenDetail,
+                    onQuickPay = onQuickPay,
                     modifier = Modifier.animateItem()
                 )
             }
@@ -502,6 +560,7 @@ private fun DebtCard(
     dueSoonDays: Int,
     onClick: () -> Unit,
     onQuickPay: () -> Unit,
+    onQuickPayFull: () -> Unit,
     onExtendDue: () -> Unit,
     onRemindWa: () -> Unit,
     modifier: Modifier = Modifier
@@ -522,6 +581,7 @@ private fun DebtCard(
         targetValue = if (isPaid) 1f else progressTarget,
         label = "debtProgress"
     )
+    var showMoreActions by remember(debt.id) { mutableStateOf(false) }
 
     Surface(
         modifier = modifier
@@ -532,22 +592,23 @@ private fun DebtCard(
         color = PxColors.Surface,
         border = BorderStroke(
             width = 1.dp,
-            color = if (badge.tone == DueTone.OVERDUE) PxColors.Destructive.copy(alpha = 0.45f) else PxColors.Border
+            color = if (badge.tone == DueTone.OVERDUE) PxColors.Destructive.copy(alpha = 0.5f) else PxColors.Border
         )
     ) {
         Column(modifier = Modifier.padding(14.dp)) {
+            // Header: Avatar + Nama + Badge Status
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Box(
                     modifier = Modifier
-                        .size(38.dp)
-                        .clip(RoundedCornerShape(11.dp))
+                        .size(40.dp)
+                        .clip(RoundedCornerShape(12.dp))
                         .background(PxColors.SurfaceElevated),
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
                         text = Formatters.initials(debt.customerName),
                         color = PxColors.TextPrimary,
-                        fontSize = 13.sp,
+                        fontSize = 13.5.sp,
                         fontWeight = FontWeight.Bold
                     )
                 }
@@ -558,20 +619,23 @@ private fun DebtCard(
                     Text(
                         text = debt.customerName,
                         color = PxColors.TextPrimary,
-                        fontSize = 15.sp,
-                        fontWeight = FontWeight.SemiBold,
+                        fontSize = 15.5.sp,
+                        fontWeight = FontWeight.Bold,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
-                    val dueTxt = if (debt.dueDate.isNullOrBlank()) "—" else Formatters.formatDateId(debt.dueDate)
-                    Text(
-                        text = "${PxStr.loanDateShort}: ${Formatters.formatDateId(debt.transactionDate)} · ${PxStr.dueDateShort}: $dueTxt",
-                        color = PxColors.TextMuted,
-                        fontSize = 11.5.sp,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
+                    if (debt.notes.isNotBlank()) {
+                        Text(
+                            text = debt.notes.lineSequence().firstOrNull().orEmpty(),
+                            color = PxColors.TextMuted,
+                            fontSize = 11.5.sp,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
                 }
+
+                Spacer(modifier = Modifier.width(8.dp))
 
                 Surface(
                     shape = RoundedCornerShape(8.dp),
@@ -582,14 +646,57 @@ private fun DebtCard(
                         color = badgeColor,
                         fontSize = 11.5.sp,
                         fontWeight = FontWeight.SemiBold,
-                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                        modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp)
                     )
                 }
             }
 
-            Spacer(modifier = Modifier.height(12.dp))
+            Spacer(modifier = Modifier.height(10.dp))
 
-            // Bento 2-kolom: Sisa vs Terbayar (masing-masing punya kotak SurfaceElevated sendiri)
+            // Bento Tanggal: Tanggal Pinjam & Jatuh Tempo terpisah dengan label jelas
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Surface(
+                    modifier = Modifier.weight(1f),
+                    shape = RoundedCornerShape(9.dp),
+                    color = PxColors.SurfaceElevated
+                ) {
+                    Column(modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp)) {
+                        Text(PxStr.loanDateShort, color = PxColors.TextMuted, fontSize = 10.5.sp)
+                        Text(
+                            text = Formatters.formatDateId(debt.transactionDate),
+                            color = PxColors.TextSecondary,
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Medium,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                }
+                Surface(
+                    modifier = Modifier.weight(1f),
+                    shape = RoundedCornerShape(9.dp),
+                    color = PxColors.SurfaceElevated
+                ) {
+                    Column(modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp)) {
+                        Text(PxStr.dueDateShort, color = PxColors.TextMuted, fontSize = 10.5.sp)
+                        Text(
+                            text = if (debt.dueDate.isNullOrBlank()) PxStr.noDueDate else Formatters.formatDateId(debt.dueDate),
+                            color = if (badge.tone == DueTone.OVERDUE) PxColors.Destructive else PxColors.TextSecondary,
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Medium,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                }
+            }
+
+            Spacer(modifier = Modifier.height(8.dp))
+
+            // Bento Nominal: Sisa & Terbayar
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -605,7 +712,7 @@ private fun DebtCard(
                         Text(
                             text = if (isPaid) PxStr.paidLabel else Formatters.formatRp(debt.remainingTotal),
                             color = if (isPaid) PxColors.RunningGreen else PxColors.TextPrimary,
-                            fontSize = 15.sp,
+                            fontSize = 15.5.sp,
                             fontWeight = FontWeight.Bold,
                             fontFamily = PxFonts.Mono,
                             maxLines = 1,
@@ -658,35 +765,13 @@ private fun DebtCard(
 
             if (!isPaid) {
                 Spacer(modifier = Modifier.height(12.dp))
+
+                // Baris utama: Catat Cicilan + tombol toggle aksi nyamping (bisa di-hide)
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    if (debt.customerPhone.isNotBlank()) {
-                        OutlinedButton(
-                            onClick = onRemindWa,
-                            shape = RoundedCornerShape(10.dp),
-                            border = BorderStroke(1.dp, PxColors.RunningGreen.copy(alpha = 0.55f)),
-                            colors = ButtonDefaults.outlinedButtonColors(
-                                containerColor = PxColors.SurfaceElevated,
-                                contentColor = PxColors.TextPrimary
-                            ),
-                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 0.dp),
-                            modifier = Modifier
-                                .weight(1f)
-                                .height(42.dp)
-                        ) {
-                            Icon(
-                                imageVector = PxIcons.Chat,
-                                contentDescription = PxStr.remindWa,
-                                tint = PxColors.RunningGreen,
-                                modifier = Modifier.size(15.dp)
-                            )
-                            Spacer(modifier = Modifier.width(5.dp))
-                            Text("WA", fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold)
-                        }
-                    }
-
                     Button(
                         onClick = onQuickPay,
                         shape = RoundedCornerShape(10.dp),
@@ -697,7 +782,7 @@ private fun DebtCard(
                         elevation = ButtonDefaults.buttonElevation(defaultElevation = 2.dp),
                         contentPadding = PaddingValues(horizontal = 12.dp, vertical = 0.dp),
                         modifier = Modifier
-                            .weight(if (debt.customerPhone.isNotBlank()) 1.5f else 1f)
+                            .weight(1f)
                             .height(42.dp)
                     ) {
                         Icon(
@@ -705,27 +790,210 @@ private fun DebtCard(
                             contentDescription = PxStr.recordPayment,
                             modifier = Modifier.size(15.dp)
                         )
-                        Spacer(modifier = Modifier.width(5.dp))
+                        Spacer(modifier = Modifier.width(6.dp))
                         Text(PxStr.recordPayment, fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold)
+                    }
+
+                    OutlinedButton(
+                        onClick = { showMoreActions = !showMoreActions },
+                        shape = RoundedCornerShape(10.dp),
+                        border = BorderStroke(1.dp, if (showMoreActions) PxColors.Primary else PxColors.Border),
+                        colors = ButtonDefaults.outlinedButtonColors(
+                            containerColor = PxColors.SurfaceElevated,
+                            contentColor = if (showMoreActions) PxColors.Primary else PxColors.TextSecondary
+                        ),
+                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 0.dp),
+                        modifier = Modifier.height(42.dp)
+                    ) {
+                        Text(
+                            text = if (showMoreActions) PxStr.hideActions else PxStr.moreActions,
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.SemiBold
+                        )
                     }
                 }
 
-                Spacer(modifier = Modifier.height(6.dp))
+                // Panel aksi nyamping (horizontal scroll, tersembunyi secara default)
+                AnimatedVisibility(visible = showMoreActions) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(top = 8.dp)
+                            .horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        OutlinedButton(
+                            onClick = onQuickPayFull,
+                            shape = RoundedCornerShape(10.dp),
+                            border = BorderStroke(1.dp, PxColors.RunningGreen.copy(alpha = 0.6f)),
+                            colors = ButtonDefaults.outlinedButtonColors(
+                                containerColor = PxColors.RunningGreen.copy(alpha = 0.10f),
+                                contentColor = PxColors.RunningGreen
+                            ),
+                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 0.dp),
+                            modifier = Modifier.height(38.dp)
+                        ) {
+                            Text(PxStr.payFull, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                        }
 
-                OutlinedButton(
-                    onClick = onExtendDue,
-                    shape = RoundedCornerShape(10.dp),
-                    border = BorderStroke(1.dp, PxColors.Border),
-                    colors = ButtonDefaults.outlinedButtonColors(
-                        containerColor = PxColors.SurfaceElevated,
-                        contentColor = PxColors.TextSecondary
-                    ),
-                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 0.dp),
+                        OutlinedButton(
+                            onClick = onExtendDue,
+                            shape = RoundedCornerShape(10.dp),
+                            border = BorderStroke(1.dp, PxColors.Border),
+                            colors = ButtonDefaults.outlinedButtonColors(
+                                containerColor = PxColors.SurfaceElevated,
+                                contentColor = PxColors.TextPrimary
+                            ),
+                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 0.dp),
+                            modifier = Modifier.height(38.dp)
+                        ) {
+                            Text(PxStr.extendDue, fontSize = 12.sp, fontWeight = FontWeight.Medium)
+                        }
+
+                        if (debt.customerPhone.isNotBlank()) {
+                            OutlinedButton(
+                                onClick = onRemindWa,
+                                shape = RoundedCornerShape(10.dp),
+                                border = BorderStroke(1.dp, PxColors.RunningGreen.copy(alpha = 0.55f)),
+                                colors = ButtonDefaults.outlinedButtonColors(
+                                    containerColor = PxColors.SurfaceElevated,
+                                    contentColor = PxColors.RunningGreen
+                                ),
+                                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 0.dp),
+                                modifier = Modifier.height(38.dp)
+                            ) {
+                                Icon(
+                                    imageVector = PxIcons.Chat,
+                                    contentDescription = PxStr.remindWa,
+                                    modifier = Modifier.size(14.dp)
+                                )
+                                Spacer(modifier = Modifier.width(5.dp))
+                                Text("WA", fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun PersonDebtGroupCard(
+    debts: List<DebtDto>,
+    dueSoonDays: Int,
+    onOpenDetail: (DebtDto) -> Unit,
+    onQuickPay: (DebtDto) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val first = debts.first()
+    val totalRemaining = debts.sumOf { it.remainingTotal }
+    val totalPaid = debts.sumOf { it.paidTotal }
+    val activeCount = debts.count { it.status != "paid" }
+    var expanded by remember(first.customerId) { mutableStateOf(false) }
+
+    Surface(
+        modifier = modifier
+            .fillMaxWidth()
+            .animateContentSize()
+            .clickable { expanded = !expanded },
+        shape = RoundedCornerShape(16.dp),
+        color = PxColors.Surface,
+        border = BorderStroke(1.dp, PxColors.Border)
+    ) {
+        Column(modifier = Modifier.padding(14.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(
                     modifier = Modifier
-                        .fillMaxWidth()
-                        .height(38.dp)
+                        .size(40.dp)
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(PxColors.SurfaceElevated),
+                    contentAlignment = Alignment.Center
                 ) {
-                    Text(PxStr.extendDue, fontSize = 12.sp, fontWeight = FontWeight.Medium)
+                    Text(
+                        text = Formatters.initials(first.customerName),
+                        color = PxColors.TextPrimary,
+                        fontSize = 13.5.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+                Spacer(modifier = Modifier.width(10.dp))
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = first.customerName,
+                        color = PxColors.TextPrimary,
+                        fontSize = 15.5.sp,
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    Text(
+                        text = PxStr.activeDebtsCount.replace("%d", activeCount.toString()),
+                        color = PxColors.TextMuted,
+                        fontSize = 12.sp
+                    )
+                }
+                Column(horizontalAlignment = Alignment.End) {
+                    Text(
+                        text = Formatters.formatRp(totalRemaining),
+                        color = if (totalRemaining > 0L) PxColors.TextPrimary else PxColors.RunningGreen,
+                        fontSize = 15.sp,
+                        fontWeight = FontWeight.Bold,
+                        fontFamily = PxFonts.Mono
+                    )
+                    Text(
+                        text = "${PxStr.paidLabel}: ${Formatters.formatRp(totalPaid)}",
+                        color = PxColors.TextMuted,
+                        fontSize = 11.sp,
+                        fontFamily = PxFonts.Mono
+                    )
+                }
+            }
+
+            if (expanded) {
+                Spacer(modifier = Modifier.height(10.dp))
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    debts.forEach { d ->
+                        val badge = Formatters.dueBadge(d, dueSoonDays)
+                        Surface(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable { onOpenDetail(d) },
+                            shape = RoundedCornerShape(10.dp),
+                            color = PxColors.SurfaceElevated,
+                            border = BorderStroke(1.dp, PxColors.Border)
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(
+                                        text = Formatters.formatRp(d.remainingTotal),
+                                        color = PxColors.TextPrimary,
+                                        fontSize = 13.5.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        fontFamily = PxFonts.Mono
+                                    )
+                                    Text(
+                                        text = "${PxStr.dueDateShort}: ${if (d.dueDate.isNullOrBlank()) PxStr.noDueDate else Formatters.formatDateId(d.dueDate)} · ${badge.label}",
+                                        color = PxColors.TextMuted,
+                                        fontSize = 11.5.sp
+                                    )
+                                }
+                                if (d.status != "paid") {
+                                    OutlinedButton(
+                                        onClick = { onQuickPay(d) },
+                                        shape = RoundedCornerShape(8.dp),
+                                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 0.dp),
+                                        modifier = Modifier.height(32.dp)
+                                    ) {
+                                        Text(PxStr.recordPayment, fontSize = 11.sp)
+                                    }
+                                }
+                            }
+                        }
+                    }
                 }
             }
         }
