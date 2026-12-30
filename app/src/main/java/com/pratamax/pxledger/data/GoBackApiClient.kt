@@ -119,7 +119,11 @@ class GoBackApiClient(
     suspend fun extendDebt(token: String, debtId: Long, req: ExtendDebtRequest): Result<Unit> = withContext(Dispatchers.IO) {
         runCatching {
             val payload = JSONObject().apply {
-                put("new_due_date", req.newDueDate)
+                if (!req.newDueDate.isNullOrBlank()) {
+                    put("new_due_date", req.newDueDate.trim())
+                } else {
+                    put("new_due_date", JSONObject.NULL)
+                }
                 put("extra_periods", req.extraPeriods)
                 put("extra_interest_type", req.extraInterestType)
                 if (req.extraInterestType == "flat_percentage") put("extra_interest_rate", req.extraInterestRate)

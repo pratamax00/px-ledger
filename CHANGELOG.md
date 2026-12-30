@@ -2,6 +2,12 @@
 
 Semua perubahan penting pada proyek ini dicatat di berkas ini.
 
+## [v0.14.0] — 2026-12-30
+
+- **Detail Lengkap di Perpanjangan Tempo:** Sheet `Perpanjang Tempo` kini menampilkan kartu posisi saat ini (pokok, bunga, sisa sekarang, tempo saat ini) serta kartu `Hasil Setelah Perpanjangan` (pokok, tambahan bunga, total bunga baru, sisa tagihan baru, dan tempo baru).
+- **Opsi Tanpa Jatuh Tempo:** Tersedia di form tambah/ubah hutang dan perpanjang tempo (`Tanpa tempo`) — backend mengirim `due_date = null`.
+- **Tambah Jadwal Bertahap (`+ Tambah Jadwal`):** Bisa menambahkan lebih dari 1 tanggal jadwal (mis. sebulan 2 kali atau lebih) pada form hutang maupun perpanjang tempo; jadwal tambahan ikut tercatat di catatan transaksi.
+
 ## [v0.13.0] — 2026-12-30
 
 - **Kartu Hutang Lebih Jelas & Rapi:** Info tanggal dipisah menjadi 2 kotak berlabel tegas (`Pinjam` dan `Tempo`), sejajar dengan 2 kotak nominal (`Sisa` dan `Terbayar`) + progress bar.

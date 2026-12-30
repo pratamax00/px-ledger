@@ -173,7 +173,11 @@ data class PxStrings(
     val moreActions: String,
     val hideActions: String,
     val activeDebtsCount: String,
-    val noDueDate: String
+    val noDueDate: String,
+    val addSchedule: String,
+    val extraDatesLabel: String,
+    val resultAfterExtendLabel: String,
+    val newRemainingTotalLabel: String
 )
 
 private val IdStrings = PxStrings(
@@ -342,7 +346,11 @@ private val IdStrings = PxStrings(
     moreActions = "Aksi",
     hideActions = "Sembunyikan",
     activeDebtsCount = "%d hutang aktif",
-    noDueDate = "Tanpa tempo"
+    noDueDate = "Tanpa tempo",
+    addSchedule = "+ Tambah Jadwal",
+    extraDatesLabel = "Jadwal Jatuh Tempo",
+    resultAfterExtendLabel = "Hasil Setelah Perpanjangan",
+    newRemainingTotalLabel = "Sisa Tagihan Baru"
 )
 
 private val EnStrings = PxStrings(
@@ -511,7 +519,11 @@ private val EnStrings = PxStrings(
     moreActions = "Actions",
     hideActions = "Hide",
     activeDebtsCount = "%d active",
-    noDueDate = "No due date"
+    noDueDate = "No due date",
+    addSchedule = "+ Add Schedule",
+    extraDatesLabel = "Due Schedules",
+    resultAfterExtendLabel = "Result After Extension",
+    newRemainingTotalLabel = "New Remaining Balance"
 )
 
 val LocalPxStrings = staticCompositionLocalOf { IdStrings }

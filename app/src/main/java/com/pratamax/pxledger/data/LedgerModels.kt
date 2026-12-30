@@ -127,7 +127,7 @@ data class TopupDebtRequest(
 
 @Immutable
 data class ExtendDebtRequest(
-    val newDueDate: String,
+    val newDueDate: String? = null,
     val extraPeriods: Int = 1,
     val extraInterestType: String = "none",
     val extraInterestRate: Double = 0.0,

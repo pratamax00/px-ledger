@@ -517,8 +517,10 @@ fun DebtFormSheet(
         )
     }
     var notes by remember(editing) { mutableStateOf(editing?.notes.orEmpty()) }
+    var extraSchedules by remember(editing) { mutableStateOf(listOf<String>()) }
     var showTxPicker by remember { mutableStateOf(false) }
     var showDuePicker by remember { mutableStateOf(false) }
+    var editingScheduleIdx by remember(editing) { mutableStateOf<Int?>(null) }
     var confirmSave by remember { mutableStateOf(false) }
 
     val sheetState = rememberModalBottomSheetState(
@@ -545,19 +547,37 @@ fun DebtFormSheet(
     }
 
     if (showDuePicker) {
+        val targetIso = editingScheduleIdx?.let { extraSchedules.getOrNull(it) } ?: dueDate
         val pickerState = rememberDatePickerState(
-            initialSelectedDateMillis = Formatters.isoToEpochMillis(dueDate) ?: System.currentTimeMillis()
+            initialSelectedDateMillis = Formatters.isoToEpochMillis(targetIso) ?: System.currentTimeMillis()
         )
         DatePickerDialog(
-            onDismissRequest = { showDuePicker = false },
+            onDismissRequest = {
+                showDuePicker = false
+                editingScheduleIdx = null
+            },
             confirmButton = {
                 TextButton(onClick = {
-                    pickerState.selectedDateMillis?.let { dueDate = Formatters.epochMillisToIso(it) }
+                    pickerState.selectedDateMillis?.let { millis ->
+                        val picked = Formatters.epochMillisToIso(millis)
+                        val idx = editingScheduleIdx
+                        if (idx != null) {
+                            extraSchedules = extraSchedules.toMutableList().also { list ->
+                                if (idx in list.indices) list[idx] = picked
+                            }
+                        } else {
+                            dueDate = picked
+                        }
+                    }
                     showDuePicker = false
+                    editingScheduleIdx = null
                 }) { Text(PxStr.save) }
             },
             dismissButton = {
-                TextButton(onClick = { showDuePicker = false }) { Text(PxStr.cancel) }
+                TextButton(onClick = {
+                    showDuePicker = false
+                    editingScheduleIdx = null
+                }) { Text(PxStr.cancel) }
             }
         ) { DatePicker(state = pickerState) }
     }
@@ -1004,6 +1024,84 @@ fun DebtFormSheet(
                     }
                 }
 
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    val noDueActive = dueDate.isBlank()
+                    Surface(
+                        modifier = Modifier
+                            .weight(1f)
+                            .clickable {
+                                dueDate = ""
+                                extraSchedules = emptyList()
+                            },
+                        shape = RoundedCornerShape(9.dp),
+                        color = if (noDueActive) PxColors.Primary else PxColors.SurfaceElevated,
+                        border = BorderStroke(1.dp, if (noDueActive) PxColors.Primary else PxColors.Border)
+                    ) {
+                        Box(modifier = Modifier.padding(vertical = 8.dp), contentAlignment = Alignment.Center) {
+                            Text(
+                                text = PxStr.noDueDate,
+                                color = if (noDueActive) PxColors.OnPrimary else PxColors.TextSecondary,
+                                fontSize = 11.5.sp,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                        }
+                    }
+
+                    Surface(
+                        modifier = Modifier
+                            .weight(1f)
+                            .clickable {
+                                val nextBase = extraSchedules.lastOrNull() ?: dueDate.ifBlank { Formatters.todayIso() }
+                                val nextDate = Formatters.addDaysIso(14, runCatching {
+                                    java.time.LocalDate.parse(nextBase.take(10))
+                                }.getOrElse { java.time.LocalDate.now() })
+                                extraSchedules = extraSchedules + nextDate
+                            },
+                        shape = RoundedCornerShape(9.dp),
+                        color = PxColors.SurfaceElevated,
+                        border = BorderStroke(1.dp, PxColors.Primary.copy(alpha = 0.5f))
+                    ) {
+                        Box(modifier = Modifier.padding(vertical = 8.dp), contentAlignment = Alignment.Center) {
+                            Text(
+                                text = PxStr.addSchedule,
+                                color = PxColors.Primary,
+                                fontSize = 11.5.sp,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                        }
+                    }
+                }
+
+                if (extraSchedules.isNotEmpty()) {
+                    extraSchedules.forEachIndexed { idx, schedIso ->
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            PxDateField(
+                                label = "${PxStr.extraDatesLabel} #${idx + 2}",
+                                value = schedIso,
+                                onClick = {
+                                    editingScheduleIdx = idx
+                                    showDuePicker = true
+                                },
+                                modifier = Modifier.weight(1f)
+                            )
+                            IconButton(
+                                onClick = {
+                                    extraSchedules = extraSchedules.toMutableList().also { it.removeAt(idx) }
+                                }
+                            ) {
+                                Icon(PxIcons.Close, contentDescription = PxStr.delete, tint = PxColors.Destructive)
+                            }
+                        }
+                    }
+                }
+
                 OutlinedTextField(
                     value = notes,
                     onValueChange = { notes = it },
@@ -1051,7 +1149,15 @@ fun DebtFormSheet(
                                             termCount = termCountVal,
                                             transactionDate = txDate.trim().ifBlank { null },
                                             dueDate = dueDate.trim().ifBlank { null },
-                                            notes = notes.trim()
+                                            notes = buildString {
+                                                append(notes.trim())
+                                                if (extraSchedules.isNotEmpty()) {
+                                                    if (isNotEmpty()) append("\n")
+                                                    append("[Jadwal: ")
+                                                    append(extraSchedules.joinToString(", ") { Formatters.formatDateId(it) })
+                                                    append("]")
+                                                }
+                                            }
                                         )
                                     )
                                 } else {
@@ -1067,7 +1173,15 @@ fun DebtFormSheet(
                                             termCount = termCountVal,
                                             transactionDate = txDate.trim().ifBlank { null },
                                             dueDate = dueDate.trim().ifBlank { null },
-                                            notes = notes.trim()
+                                            notes = buildString {
+                                                append(notes.trim())
+                                                if (extraSchedules.isNotEmpty()) {
+                                                    if (isNotEmpty()) append("\n")
+                                                    append("[Jadwal: ")
+                                                    append(extraSchedules.joinToString(", ") { Formatters.formatDateId(it) })
+                                                    append("]")
+                                                }
+                                            }
                                         )
                                     )
                                 }
@@ -1896,12 +2010,14 @@ fun ExtendDueSheet(
     var periodChoice by remember(debt) { mutableStateOf("1") }
     var customPeriod by remember(debt) { mutableStateOf("") }
     var newDue by remember(debt) { mutableStateOf(Formatters.addDaysIso(30, baseDate)) }
+    var extraSchedules by remember(debt) { mutableStateOf(listOf<String>()) }
 
     var interestChoice by remember(debt) { mutableStateOf("none") }
     var interestRateStr by remember(debt) { mutableStateOf("") }
     var fixedInterestStr by remember(debt) { mutableStateOf("") }
     var reason by remember { mutableStateOf("") }
     var showPicker by remember { mutableStateOf(false) }
+    var editingScheduleIdx by remember(debt) { mutableStateOf<Int?>(null) }
 
     val sheetState = rememberModalBottomSheetState(
         skipPartiallyExpanded = true,
@@ -1909,19 +2025,37 @@ fun ExtendDueSheet(
     )
 
     if (showPicker) {
+        val targetIso = editingScheduleIdx?.let { extraSchedules.getOrNull(it) } ?: newDue
         val pickerState = rememberDatePickerState(
-            initialSelectedDateMillis = Formatters.isoToEpochMillis(newDue) ?: System.currentTimeMillis()
+            initialSelectedDateMillis = Formatters.isoToEpochMillis(targetIso) ?: System.currentTimeMillis()
         )
         DatePickerDialog(
-            onDismissRequest = { showPicker = false },
+            onDismissRequest = {
+                showPicker = false
+                editingScheduleIdx = null
+            },
             confirmButton = {
                 TextButton(onClick = {
-                    pickerState.selectedDateMillis?.let { newDue = Formatters.epochMillisToIso(it) }
+                    pickerState.selectedDateMillis?.let { millis ->
+                        val picked = Formatters.epochMillisToIso(millis)
+                        val idx = editingScheduleIdx
+                        if (idx != null) {
+                            extraSchedules = extraSchedules.toMutableList().also { list ->
+                                if (idx in list.indices) list[idx] = picked
+                            }
+                        } else {
+                            newDue = picked
+                        }
+                    }
                     showPicker = false
+                    editingScheduleIdx = null
                 }) { Text(PxStr.save) }
             },
             dismissButton = {
-                TextButton(onClick = { showPicker = false }) { Text(PxStr.cancel) }
+                TextButton(onClick = {
+                    showPicker = false
+                    editingScheduleIdx = null
+                }) { Text(PxStr.cancel) }
             }
         ) { DatePicker(state = pickerState) }
     }
@@ -1952,6 +2086,7 @@ fun ExtendDueSheet(
         else -> 0L
     }
     val newTotalInterest = debt.interestAmount + extraInterestRp
+    val newRemaining = debt.remainingTotal + extraInterestRp
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
@@ -1984,7 +2119,7 @@ fun ExtendDueSheet(
                         fontWeight = FontWeight.Bold
                     )
                     Text(
-                        text = "${debt.customerName} · ${Formatters.formatRp(debt.principalAmount)}",
+                        text = "${debt.customerName} · ${debt.number}",
                         color = PxColors.TextSecondary,
                         fontSize = 12.5.sp,
                         fontFamily = PxFonts.Mono
@@ -1995,9 +2130,26 @@ fun ExtendDueSheet(
                 }
             }
 
-            SheetSectionCard(title = PxStr.sectionSchedule) {
-                DetailRow(PxStr.currentDueLabel, Formatters.formatDateId(debt.dueDate))
+            // Kartu Posisi Saat Ini: Pokok, Bunga, Sisa Sekarang
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(14.dp),
+                color = PxColors.Surface,
+                border = BorderStroke(1.dp, PxColors.Border)
+            ) {
+                Column(
+                    modifier = Modifier.padding(12.dp),
+                    verticalArrangement = Arrangement.spacedBy(5.dp)
+                ) {
+                    DetailRow(PxStr.principalAmount, Formatters.formatRp(debt.principalAmount))
+                    DetailRow(PxStr.interestLabel, Formatters.formatRp(debt.interestAmount))
+                    HorizontalDivider(color = PxColors.Divider)
+                    DetailRow(PxStr.remainingShort, Formatters.formatRp(debt.remainingTotal), bold = true)
+                    DetailRow(PxStr.currentDueLabel, Formatters.formatDateId(debt.dueDate))
+                }
+            }
 
+            SheetSectionCard(title = PxStr.sectionSchedule) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(6.dp)
@@ -2005,7 +2157,8 @@ fun ExtendDueSheet(
                     listOf(
                         "30" to PxStr.periodMode30,
                         "days" to PxStr.periodModeDaily,
-                        "date" to PxStr.periodModeByDate
+                        "date" to PxStr.periodModeByDate,
+                        "none" to PxStr.noDueDate
                     ).forEach { (m, lbl) ->
                         val active = periodMode == m
                         Surface(
@@ -2013,11 +2166,16 @@ fun ExtendDueSheet(
                                 .weight(1f)
                                 .clickable {
                                     periodMode = m
-                                    if (m == "date") {
-                                        showPicker = true
-                                    } else {
-                                        val step = if (m == "30") 30L else (customDaysStr.toLongOrNull() ?: 14L).coerceIn(1L, 365L)
-                                        newDue = Formatters.addDaysIso(step * extraPeriods, baseDate)
+                                    when (m) {
+                                        "none" -> {
+                                            newDue = ""
+                                            extraSchedules = emptyList()
+                                        }
+                                        "date" -> showPicker = true
+                                        else -> {
+                                            val step = if (m == "30") 30L else (customDaysStr.toLongOrNull() ?: 14L).coerceIn(1L, 365L)
+                                            newDue = Formatters.addDaysIso(step * extraPeriods, baseDate)
+                                        }
                                     }
                                 },
                             shape = RoundedCornerShape(9.dp),
@@ -2025,14 +2183,16 @@ fun ExtendDueSheet(
                             border = BorderStroke(1.dp, if (active) PxColors.Primary else PxColors.Border)
                         ) {
                             Box(
-                                modifier = Modifier.padding(vertical = 8.dp),
+                                modifier = Modifier.padding(horizontal = 4.dp, vertical = 8.dp),
                                 contentAlignment = Alignment.Center
                             ) {
                                 Text(
                                     text = lbl,
                                     color = if (active) PxColors.OnPrimary else PxColors.TextSecondary,
-                                    fontSize = 11.5.sp,
-                                    fontWeight = FontWeight.SemiBold
+                                    fontSize = 11.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
                                 )
                             }
                         }
@@ -2057,81 +2217,142 @@ fun ExtendDueSheet(
                     )
                 }
 
-                Text(
-                    text = PxStr.extraPeriodsLabel,
-                    color = PxColors.TextMuted,
-                    fontSize = 11.5.sp,
-                    fontWeight = FontWeight.Medium
-                )
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
-                    listOf(
-                        "1" to "1",
-                        "2" to "2",
-                        "3" to "3",
-                        "6" to "6",
-                        "custom" to PxStr.interestCustom
-                    ).forEach { (key, label) ->
-                        val active = periodChoice == key
+                if (periodMode != "none") {
+                    Text(
+                        text = PxStr.extraPeriodsLabel,
+                        color = PxColors.TextMuted,
+                        fontSize = 11.5.sp,
+                        fontWeight = FontWeight.Medium
+                    )
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        listOf(
+                            "1" to "1",
+                            "2" to "2",
+                            "3" to "3",
+                            "6" to "6",
+                            "custom" to PxStr.interestCustom
+                        ).forEach { (key, label) ->
+                            val active = periodChoice == key
+                            Surface(
+                                modifier = Modifier
+                                    .weight(if (key == "custom") 1.5f else 1f)
+                                    .clickable {
+                                        periodChoice = key
+                                        val n = when (key) {
+                                            "1" -> 1; "2" -> 2; "3" -> 3; "6" -> 6
+                                            else -> (customPeriod.toIntOrNull() ?: 1).coerceIn(1, 120)
+                                        }
+                                        val step = if (periodMode == "days") (customDaysStr.toLongOrNull() ?: 14L).coerceIn(1L, 365L) else 30L
+                                        newDue = Formatters.addDaysIso(step * n, baseDate)
+                                    },
+                                shape = RoundedCornerShape(9.dp),
+                                color = if (active) PxColors.Primary else PxColors.SurfaceElevated,
+                                border = BorderStroke(1.dp, if (active) PxColors.Primary else PxColors.Border)
+                            ) {
+                                Box(
+                                    modifier = Modifier.padding(vertical = 8.dp),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Text(
+                                        text = label,
+                                        color = if (active) PxColors.OnPrimary else PxColors.TextSecondary,
+                                        fontSize = 12.sp,
+                                        fontWeight = FontWeight.SemiBold,
+                                        maxLines = 1
+                                    )
+                                }
+                            }
+                        }
+                    }
+
+                    if (periodChoice == "custom") {
+                        OutlinedTextField(
+                            value = customPeriod,
+                            onValueChange = { raw ->
+                                val clean = raw.filter { it.isDigit() }
+                                customPeriod = clean
+                                val n = (clean.toIntOrNull() ?: 1).coerceIn(1, 120)
+                                val step = if (periodMode == "days") (customDaysStr.toLongOrNull() ?: 14L).coerceIn(1L, 365L) else 30L
+                                newDue = Formatters.addDaysIso(step * n, baseDate)
+                            },
+                            label = { Text(PxStr.extraPeriodsLabel) },
+                            singleLine = true,
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                            colors = sheetFieldColors(),
+                            shape = RoundedCornerShape(10.dp),
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                    }
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        PxDateField(
+                            label = PxStr.newDueLabel,
+                            value = newDue,
+                            onClick = {
+                                editingScheduleIdx = null
+                                showPicker = true
+                            },
+                            modifier = Modifier.weight(1.4f)
+                        )
                         Surface(
                             modifier = Modifier
-                                .weight(if (key == "custom") 1.5f else 1f)
+                                .weight(1f)
+                                .height(58.dp)
                                 .clickable {
-                                    periodChoice = key
-                                    val n = when (key) {
-                                        "1" -> 1; "2" -> 2; "3" -> 3; "6" -> 6
-                                        else -> (customPeriod.toIntOrNull() ?: 1).coerceIn(1, 120)
-                                    }
-                                    val step = if (periodMode == "days") (customDaysStr.toLongOrNull() ?: 14L).coerceIn(1L, 365L) else 30L
-                                    newDue = Formatters.addDaysIso(step * n, baseDate)
+                                    val nextBase = extraSchedules.lastOrNull() ?: newDue.ifBlank { Formatters.todayIso() }
+                                    val nextDate = Formatters.addDaysIso(14, runCatching {
+                                        java.time.LocalDate.parse(nextBase.take(10))
+                                    }.getOrElse { java.time.LocalDate.now() })
+                                    extraSchedules = extraSchedules + nextDate
                                 },
-                            shape = RoundedCornerShape(9.dp),
-                            color = if (active) PxColors.Primary else PxColors.SurfaceElevated,
-                            border = BorderStroke(1.dp, if (active) PxColors.Primary else PxColors.Border)
+                            shape = RoundedCornerShape(10.dp),
+                            color = PxColors.SurfaceElevated,
+                            border = BorderStroke(1.dp, PxColors.Primary.copy(alpha = 0.5f))
                         ) {
-                            Box(
-                                modifier = Modifier.padding(vertical = 8.dp),
-                                contentAlignment = Alignment.Center
-                            ) {
+                            Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(horizontal = 6.dp)) {
                                 Text(
-                                    text = label,
-                                    color = if (active) PxColors.OnPrimary else PxColors.TextSecondary,
-                                    fontSize = 12.sp,
+                                    text = PxStr.addSchedule,
+                                    color = PxColors.Primary,
+                                    fontSize = 11.5.sp,
                                     fontWeight = FontWeight.SemiBold,
-                                    maxLines = 1
+                                    textAlign = TextAlign.Center
                                 )
                             }
                         }
                     }
-                }
 
-                if (periodChoice == "custom") {
-                    OutlinedTextField(
-                        value = customPeriod,
-                        onValueChange = { raw ->
-                            val clean = raw.filter { it.isDigit() }
-                            customPeriod = clean
-                            val n = (clean.toIntOrNull() ?: 1).coerceIn(1, 120)
-                            val step = if (periodMode == "days") (customDaysStr.toLongOrNull() ?: 14L).coerceIn(1L, 365L) else 30L
-                            newDue = Formatters.addDaysIso(step * n, baseDate)
-                        },
-                        label = { Text(PxStr.extraPeriodsLabel) },
-                        singleLine = true,
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                        colors = sheetFieldColors(),
-                        shape = RoundedCornerShape(10.dp),
-                        modifier = Modifier.fillMaxWidth()
-                    )
+                    extraSchedules.forEachIndexed { idx, schedIso ->
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            PxDateField(
+                                label = "${PxStr.extraDatesLabel} #${idx + 2}",
+                                value = schedIso,
+                                onClick = {
+                                    editingScheduleIdx = idx
+                                    showPicker = true
+                                },
+                                modifier = Modifier.weight(1f)
+                            )
+                            IconButton(
+                                onClick = {
+                                    extraSchedules = extraSchedules.toMutableList().also { it.removeAt(idx) }
+                                }
+                            ) {
+                                Icon(PxIcons.Close, contentDescription = PxStr.delete, tint = PxColors.Destructive)
+                            }
+                        }
+                    }
                 }
-
-                PxDateField(
-                    label = PxStr.newDueLabel,
-                    value = newDue,
-                    onClick = { showPicker = true },
-                    modifier = Modifier.fillMaxWidth()
-                )
             }
 
             SheetSectionCard(title = PxStr.extendAddInterestLabel) {
@@ -2200,23 +2421,6 @@ fun ExtendDueSheet(
                     )
                 }
 
-                if (extraInterestRp > 0L) {
-                    Surface(
-                        modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(10.dp),
-                        color = PxColors.SurfaceElevated,
-                        border = BorderStroke(1.dp, PxColors.Border)
-                    ) {
-                        Column(
-                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
-                            verticalArrangement = Arrangement.spacedBy(4.dp)
-                        ) {
-                            SplitRow(PxStr.extraInterestPreview, extraInterestRp, PxColors.Warning)
-                            DetailRow(PxStr.newTotalInterestLabel, Formatters.formatRp(newTotalInterest), bold = true)
-                        }
-                    }
-                }
-
                 OutlinedTextField(
                     value = reason,
                     onValueChange = { reason = it },
@@ -2228,20 +2432,60 @@ fun ExtendDueSheet(
                 )
             }
 
+            // Ringkasan Hasil Setelah Perpanjangan
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(14.dp),
+                color = PxColors.Surface,
+                border = BorderStroke(1.dp, PxColors.Border)
+            ) {
+                Column(
+                    modifier = Modifier.padding(12.dp),
+                    verticalArrangement = Arrangement.spacedBy(5.dp)
+                ) {
+                    Text(
+                        text = PxStr.resultAfterExtendLabel,
+                        color = PxColors.TextMuted,
+                        fontSize = 11.5.sp,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                    DetailRow(PxStr.principalAmount, Formatters.formatRp(debt.principalAmount))
+                    if (extraInterestRp > 0L) {
+                        SplitRow(PxStr.extraInterestPreview, extraInterestRp, PxColors.Warning)
+                    }
+                    DetailRow(PxStr.newTotalInterestLabel, Formatters.formatRp(newTotalInterest))
+                    HorizontalDivider(color = PxColors.Divider)
+                    DetailRow(PxStr.newRemainingTotalLabel, Formatters.formatRp(newRemaining), bold = true)
+                    DetailRow(
+                        PxStr.newDueLabel,
+                        if (periodMode == "none" || newDue.isBlank()) PxStr.noDueDate else Formatters.formatDateId(newDue)
+                    )
+                }
+            }
+
             Button(
                 onClick = {
+                    val combinedNote = buildString {
+                        append(reason.trim())
+                        if (extraSchedules.isNotEmpty()) {
+                            if (isNotEmpty()) append(" ")
+                            append("[Jadwal: ")
+                            append(extraSchedules.joinToString(", ") { Formatters.formatDateId(it) })
+                            append("]")
+                        }
+                    }
                     onSubmit(
                         ExtendDebtRequest(
-                            newDueDate = newDue,
+                            newDueDate = if (periodMode == "none" || newDue.isBlank()) null else newDue,
                             extraPeriods = extraPeriods,
                             extraInterestType = extraInterestType,
                             extraInterestRate = extraRate,
                             extraInterestAmount = fixedPerPeriod,
-                            notes = reason.trim()
+                            notes = combinedNote
                         )
                     )
                 },
-                enabled = !isBusy && newDue.isNotBlank(),
+                enabled = !isBusy && (periodMode == "none" || newDue.isNotBlank()),
                 shape = RoundedCornerShape(12.dp),
                 colors = ButtonDefaults.buttonColors(
                     containerColor = PxColors.Primary,
