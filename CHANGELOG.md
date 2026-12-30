@@ -2,6 +2,11 @@
 
 Semua perubahan penting pada proyek ini dicatat di berkas ini.
 
+## [v0.14.1] — 2026-12-30
+
+- **Kartu Per Orang Lebih Jelas:** Menampilkan 2 kotak tanggal (`Pinjam` terbaru & `Tempo` terdekat) di tampilan utama kartu, serta rincian `Pinjam` dan `Tempo` terpisah beserta badge status di setiap item saat dibuka.
+- **Filter & Urutkan Expandable (Bisa di-Hide):** Tombol `Filter & Urutkan` bisa dibuka/tutup dengan animasi — memuat seluruh chip status (`Aktif`, `Telat`, `Segera`, `Lunas`, `Semua`) dan chip urutan (`Terbaru`, `Nama A-Z`, `Nama Z-A`, `Jatuh Tempo`, `Nominal`).
+
 ## [v0.14.0] — 2026-12-30
 
 - **Detail Lengkap di Perpanjangan Tempo:** Sheet `Perpanjang Tempo` kini menampilkan kartu posisi saat ini (pokok, bunga, sisa sekarang, tempo saat ini) serta kartu `Hasil Setelah Perpanjangan` (pokok, tambahan bunga, total bunga baru, sisa tagihan baru, dan tempo baru).

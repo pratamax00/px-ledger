@@ -177,7 +177,9 @@ data class PxStrings(
     val addSchedule: String,
     val extraDatesLabel: String,
     val resultAfterExtendLabel: String,
-    val newRemainingTotalLabel: String
+    val newRemainingTotalLabel: String,
+    val filterToggleLabel: String,
+    val sortSectionLabel: String
 )
 
 private val IdStrings = PxStrings(
@@ -350,7 +352,9 @@ private val IdStrings = PxStrings(
     addSchedule = "+ Tambah Jadwal",
     extraDatesLabel = "Jadwal Jatuh Tempo",
     resultAfterExtendLabel = "Hasil Setelah Perpanjangan",
-    newRemainingTotalLabel = "Sisa Tagihan Baru"
+    newRemainingTotalLabel = "Sisa Tagihan Baru",
+    filterToggleLabel = "Filter & Urutkan",
+    sortSectionLabel = "Urutkan"
 )
 
 private val EnStrings = PxStrings(
@@ -523,7 +527,9 @@ private val EnStrings = PxStrings(
     addSchedule = "+ Add Schedule",
     extraDatesLabel = "Due Schedules",
     resultAfterExtendLabel = "Result After Extension",
-    newRemainingTotalLabel = "New Remaining Balance"
+    newRemainingTotalLabel = "New Remaining Balance",
+    filterToggleLabel = "Filter & Sort",
+    sortSectionLabel = "Sort by"
 )
 
 val LocalPxStrings = staticCompositionLocalOf { IdStrings }
