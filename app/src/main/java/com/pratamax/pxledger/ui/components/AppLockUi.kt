@@ -57,6 +57,7 @@ fun AppLockScreen(
     val context = LocalContext.current
     val activity = context as? FragmentActivity
     val canBiometric = remember(context) { AppLockHelper.canUseBiometric(context) }
+    val strings = PxStr
 
     var pinInput by remember { mutableStateOf("") }
     var errorMsg by remember { mutableStateOf<String?>(null) }
@@ -67,9 +68,9 @@ fun AppLockScreen(
         if (activity != null && biometricEnabled && canBiometric) {
             AppLockHelper.promptBiometric(
                 activity = activity,
-                title = PxStr.unlockTitle,
-                subtitle = PxStr.useBiometricLabel,
-                cancelText = PxStr.cancel,
+                title = strings.unlockTitle,
+                subtitle = strings.useBiometricLabel,
+                cancelText = strings.cancel,
                 onSuccess = onUnlocked,
                 onError = { errorMsg = it }
             )
@@ -150,7 +151,7 @@ fun AppLockScreen(
                         if (AppLockHelper.verifyPin(pinInput, pinHash)) {
                             onUnlocked()
                         } else {
-                            errorMsg = PxStr.wrongPinMsg
+                            errorMsg = strings.wrongPinMsg
                         }
                     },
                     enabled = pinInput.length >= 4,
@@ -205,7 +206,7 @@ fun AppLockScreen(
                                 resetCode = null
                                 onResetViaCode(resetInput)
                             } else {
-                                errorMsg = PxStr.wrongPinMsg
+                                errorMsg = strings.wrongPinMsg
                             }
                         },
                         enabled = resetInput.length == 6,
