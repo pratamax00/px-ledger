@@ -199,7 +199,12 @@ fun DebtDetailSheet(
                     DetailRow(PxStr.principalAmount, Formatters.formatRp(debt.principalAmount))
                     if (debt.interestAmount > 0L) {
                         val termNote = if (debt.termCount > 1) " × ${debt.termCount} ${PxStr.periodUnitShort}" else ""
-                        DetailRow("${PxStr.interestLabel} (${debt.interestRate}%$termNote)", Formatters.formatRp(debt.interestAmount))
+                        val intLabel = if (debt.interestType == "fixed_amount") {
+                            "${PxStr.interestLabel} (${PxStr.interestFixedChoice}$termNote)"
+                        } else {
+                            "${PxStr.interestLabel} (${debt.interestRate}%$termNote)"
+                        }
+                        DetailRow(intLabel, Formatters.formatRp(debt.interestAmount))
                     }
                     DetailRow("Total", Formatters.formatRp(debt.totalAmount))
                     DetailRow(PxStr.paidLabel, Formatters.formatRp(debt.paidTotal))
@@ -454,10 +459,12 @@ fun DebtFormSheet(
     var interestChoice by remember(editing) {
         mutableStateOf(
             when {
-                editing == null || editing.interestType != "flat_percentage" -> "none"
-                editing.interestRate == 10.0 -> "10"
-                editing.interestRate == 20.0 -> "20"
-                else -> "custom"
+                editing == null || editing.interestType == "none" -> "none"
+                editing.interestType == "fixed_amount" -> "fixed"
+                editing.interestType == "flat_percentage" && editing.interestRate == 10.0 -> "10"
+                editing.interestType == "flat_percentage" && editing.interestRate == 20.0 -> "20"
+                editing.interestType == "flat_percentage" -> "custom"
+                else -> "none"
             }
         )
     }
@@ -466,6 +473,14 @@ fun DebtFormSheet(
             if (editing != null && editing.interestType == "flat_percentage" && editing.interestRate > 0.0) {
                 if (editing.interestRate % 1.0 == 0.0) editing.interestRate.toLong().toString()
                 else editing.interestRate.toString()
+            } else ""
+        )
+    }
+    var fixedInterestStr by remember(editing) {
+        mutableStateOf(
+            if (editing != null && editing.interestType == "fixed_amount" && editing.interestAmount > 0L) {
+                val perPeriod = editing.interestAmount / editing.termCount.coerceAtLeast(1)
+                perPeriod.toString()
             } else ""
         )
     }
@@ -499,7 +514,10 @@ fun DebtFormSheet(
     var showDuePicker by remember { mutableStateOf(false) }
     var confirmSave by remember { mutableStateOf(false) }
 
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val sheetState = rememberModalBottomSheetState(
+        skipPartiallyExpanded = true,
+        confirmValueChange = { it != SheetValue.Hidden }
+    )
 
     if (showTxPicker) {
         val pickerState = rememberDatePickerState(
@@ -545,8 +563,13 @@ fun DebtFormSheet(
         else -> (customTerm.toIntOrNull() ?: 1).coerceIn(1, 120)
     }
     val amountVal = Formatters.parsePositiveAmount(principal)
-    val rateVal = if (interestChoice == "none") 0.0 else interestRate.toDoubleOrNull() ?: 0.0
-    val interestVal = Formatters.computeFlatInterest(amountVal ?: 0L, rateVal, termCountVal)
+    val fixedPerPeriod = if (interestChoice == "fixed") Formatters.parsePositiveAmount(fixedInterestStr) ?: 0L else 0L
+    val rateVal = if (interestChoice in listOf("none", "fixed")) 0.0 else interestRate.toDoubleOrNull() ?: 0.0
+    val interestVal = if (interestChoice == "fixed") {
+        fixedPerPeriod * termCountVal
+    } else {
+        Formatters.computeFlatInterest(amountVal ?: 0L, rateVal, termCountVal)
+    }
     val totalVal = (amountVal ?: 0L) + interestVal
     val disabledReason = when {
         name.isBlank() -> PxStr.errNameRequired
@@ -557,6 +580,7 @@ fun DebtFormSheet(
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
+        dragHandle = null,
         containerColor = PxColors.SheetBg
     ) {
         Column(
@@ -568,23 +592,38 @@ fun DebtFormSheet(
                 .padding(horizontal = 18.dp, vertical = 6.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            Text(
-                text = if (editing == null) PxStr.addDebt else PxStr.editDebt,
-                color = PxColors.TextPrimary,
-                fontSize = 19.sp,
-                fontWeight = FontWeight.Bold
-            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = if (editing == null) PxStr.addDebt else PxStr.editDebt,
+                    color = PxColors.TextPrimary,
+                    fontSize = 19.sp,
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier.weight(1f)
+                )
+                IconButton(onClick = onDismiss) {
+                    Icon(PxIcons.Close, contentDescription = PxStr.cancel, tint = PxColors.TextSecondary)
+                }
+            }
 
             // Seksi 1: Peminjam
             SheetSectionCard(title = PxStr.sectionBorrower) {
                 if (customers.isNotEmpty()) {
+                    val orderedCustomers = remember(customers) {
+                        val top2 = customers.sortedByDescending { it.id }.take(2)
+                        val top2Ids = top2.map { it.id }.toSet()
+                        val restAZ = customers.filter { it.id !in top2Ids }.sortedBy { it.name.lowercase() }
+                        top2 + restAZ
+                    }
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
                             .horizontalScroll(rememberScrollState()),
                         horizontalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
-                        customers.forEach { customer ->
+                        orderedCustomers.forEach { customer ->
                             val selected = customerId == customer.id && name == customer.name
                             SheetChoiceChip(
                                 label = customer.name,
@@ -655,6 +694,7 @@ fun DebtFormSheet(
                         "none" to PxStr.interestNone,
                         "10" to "10%",
                         "20" to "20%",
+                        "fixed" to PxStr.interestFixedChoice,
                         "custom" to PxStr.interestCustom
                     ).forEach { (key, label) ->
                         val selected = interestChoice == key
@@ -698,6 +738,20 @@ fun DebtFormSheet(
                         label = { Text(PxStr.interestRate) },
                         singleLine = true,
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                        colors = sheetFieldColors(),
+                        shape = RoundedCornerShape(10.dp),
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
+                if (interestChoice == "fixed") {
+                    OutlinedTextField(
+                        value = fixedInterestStr,
+                        onValueChange = { fixedInterestStr = it.filter { ch -> ch.isDigit() } },
+                        label = { Text(PxStr.interestFixedAmountLabel) },
+                        placeholder = { Text("0", fontSize = 14.sp, color = PxColors.TextMuted) },
+                        singleLine = true,
+                        visualTransformation = ThousandSeparatorTransformation,
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                         colors = sheetFieldColors(),
                         shape = RoundedCornerShape(10.dp),
                         modifier = Modifier.fillMaxWidth()
@@ -899,8 +953,13 @@ fun DebtFormSheet(
                         Button(
                             onClick = {
                                 confirmSave = false
-                                val rate = if (interestChoice == "none") 0.0 else interestRate.toDoubleOrNull() ?: 0.0
-                                val type = if (rate > 0.0) "flat_percentage" else "none"
+                                val fixedAmt = if (interestChoice == "fixed") (Formatters.parsePositiveAmount(fixedInterestStr) ?: 0L) else 0L
+                                val rate = if (interestChoice in listOf("none", "fixed")) 0.0 else interestRate.toDoubleOrNull() ?: 0.0
+                                val type = when {
+                                    fixedAmt > 0L -> "fixed_amount"
+                                    rate > 0.0 -> "flat_percentage"
+                                    else -> "none"
+                                }
                                 if (editing == null) {
                                     onCreate(
                                         CreateDebtRequest(
@@ -910,6 +969,7 @@ fun DebtFormSheet(
                                             principalAmount = amountVal,
                                             interestType = type,
                                             interestRate = rate,
+                                            interestAmount = fixedAmt,
                                             termCount = termCountVal,
                                             transactionDate = txDate.trim().ifBlank { null },
                                             dueDate = dueDate.trim().ifBlank { null },
@@ -925,6 +985,7 @@ fun DebtFormSheet(
                                             principalAmount = amountVal,
                                             interestType = type,
                                             interestRate = rate,
+                                            interestAmount = fixedAmt,
                                             termCount = termCountVal,
                                             transactionDate = txDate.trim().ifBlank { null },
                                             dueDate = dueDate.trim().ifBlank { null },
@@ -1104,7 +1165,10 @@ fun PaySheet(
         }
     }
 
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val sheetState = rememberModalBottomSheetState(
+        skipPartiallyExpanded = true,
+        confirmValueChange = { it != SheetValue.Hidden }
+    )
 
     if (showDatePicker) {
         val pickerState = rememberDatePickerState(
@@ -1138,6 +1202,7 @@ fun PaySheet(
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
+        dragHandle = null,
         containerColor = PxColors.SheetBg
     ) {
         Column(
@@ -1150,18 +1215,29 @@ fun PaySheet(
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             // Header
-            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(
-                    text = PxStr.recordPayment,
-                    color = PxColors.TextPrimary,
-                    fontSize = 19.sp,
-                    fontWeight = FontWeight.Bold
-                )
-                Text(
-                    text = debt.customerName,
-                    color = PxColors.TextSecondary,
-                    fontSize = 13.sp
-                )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(2.dp)
+                ) {
+                    Text(
+                        text = PxStr.recordPayment,
+                        color = PxColors.TextPrimary,
+                        fontSize = 19.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Text(
+                        text = debt.customerName,
+                        color = PxColors.TextSecondary,
+                        fontSize = 13.sp
+                    )
+                }
+                IconButton(onClick = onDismiss) {
+                    Icon(PxIcons.Close, contentDescription = PxStr.cancel, tint = PxColors.TextSecondary)
+                }
             }
 
             // Kartu Ringkasan Sisa (2 atau 3 kolom ringkas, tidak menumpuk)
@@ -1636,10 +1712,14 @@ fun CustomerEditSheet(
     var phone by remember(customer) { mutableStateOf(customer.phone) }
     var notes by remember(customer) { mutableStateOf(customer.notes) }
 
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val sheetState = rememberModalBottomSheetState(
+        skipPartiallyExpanded = true,
+        confirmValueChange = { it != SheetValue.Hidden }
+    )
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
+        dragHandle = null,
         containerColor = PxColors.SheetBg
     ) {
         Column(
@@ -1650,12 +1730,21 @@ fun CustomerEditSheet(
                 .padding(horizontal = 20.dp, vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            Text(
-                text = customer.name,
-                color = PxColors.TextPrimary,
-                fontSize = 18.sp,
-                fontWeight = FontWeight.Bold
-            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = customer.name,
+                    color = PxColors.TextPrimary,
+                    fontSize = 18.sp,
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier.weight(1f)
+                )
+                IconButton(onClick = onDismiss) {
+                    Icon(PxIcons.Close, contentDescription = PxStr.cancel, tint = PxColors.TextSecondary)
+                }
+            }
 
             OutlinedTextField(
                 value = name,
@@ -1729,7 +1818,10 @@ fun ExtendDueSheet(
     var reason by remember { mutableStateOf("") }
     var showPicker by remember { mutableStateOf(false) }
 
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val sheetState = rememberModalBottomSheetState(
+        skipPartiallyExpanded = true,
+        confirmValueChange = { it != SheetValue.Hidden }
+    )
 
     if (showPicker) {
         val pickerState = rememberDatePickerState(
@@ -1762,6 +1854,7 @@ fun ExtendDueSheet(
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
+        dragHandle = null,
         containerColor = PxColors.SheetBg
     ) {
         Column(
@@ -1773,19 +1866,30 @@ fun ExtendDueSheet(
                 .padding(horizontal = 18.dp, vertical = 6.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(
-                    text = PxStr.extendDueTitle,
-                    color = PxColors.TextPrimary,
-                    fontSize = 19.sp,
-                    fontWeight = FontWeight.Bold
-                )
-                Text(
-                    text = "${debt.customerName} · ${Formatters.formatRp(debt.principalAmount)}",
-                    color = PxColors.TextSecondary,
-                    fontSize = 12.5.sp,
-                    fontFamily = PxFonts.Mono
-                )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(2.dp)
+                ) {
+                    Text(
+                        text = PxStr.extendDueTitle,
+                        color = PxColors.TextPrimary,
+                        fontSize = 19.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Text(
+                        text = "${debt.customerName} · ${Formatters.formatRp(debt.principalAmount)}",
+                        color = PxColors.TextSecondary,
+                        fontSize = 12.5.sp,
+                        fontFamily = PxFonts.Mono
+                    )
+                }
+                IconButton(onClick = onDismiss) {
+                    Icon(PxIcons.Close, contentDescription = PxStr.cancel, tint = PxColors.TextSecondary)
+                }
             }
 
             SheetSectionCard(title = PxStr.sectionSchedule) {
@@ -1946,10 +2050,14 @@ fun AboutAppSheet(
     versionCode: Int,
     onDismiss: () -> Unit
 ) {
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val sheetState = rememberModalBottomSheetState(
+        skipPartiallyExpanded = true,
+        confirmValueChange = { it != SheetValue.Hidden }
+    )
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
+        dragHandle = null,
         containerColor = PxColors.SheetBg
     ) {
         Column(
@@ -1960,10 +2068,13 @@ fun AboutAppSheet(
                 .padding(horizontal = 18.dp, vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
                 PxCompactLogo()
                 Spacer(modifier = Modifier.width(12.dp))
-                Column {
+                Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = PxStr.aboutAppTitle,
                         color = PxColors.TextPrimary,
@@ -1976,6 +2087,9 @@ fun AboutAppSheet(
                         fontSize = 12.5.sp,
                         fontFamily = PxFonts.Mono
                     )
+                }
+                IconButton(onClick = onDismiss) {
+                    Icon(PxIcons.Close, contentDescription = PxStr.cancel, tint = PxColors.TextSecondary)
                 }
             }
 
@@ -2033,7 +2147,10 @@ fun TopupDebtSheet(
     var notes by remember { mutableStateOf("") }
     var confirmTopup by remember { mutableStateOf(false) }
 
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val sheetState = rememberModalBottomSheetState(
+        skipPartiallyExpanded = true,
+        confirmValueChange = { it != SheetValue.Hidden }
+    )
     val parsedAmt = Formatters.parsePositiveAmount(amount)
     val rateVal = if (addInterest) rateStr.toDoubleOrNull()?.coerceIn(0.0, 200.0) ?: 0.0 else 0.0
     val extraInt = Formatters.computeFlatInterest(parsedAmt ?: 0L, rateVal, 1)
@@ -2078,6 +2195,7 @@ fun TopupDebtSheet(
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
+        dragHandle = null,
         containerColor = PxColors.SheetBg
     ) {
         Column(
@@ -2089,19 +2207,30 @@ fun TopupDebtSheet(
                 .padding(horizontal = 18.dp, vertical = 6.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(
-                    text = PxStr.topupDebt,
-                    color = PxColors.TextPrimary,
-                    fontSize = 19.sp,
-                    fontWeight = FontWeight.Bold
-                )
-                Text(
-                    text = "${debt.customerName} · ${debt.number}",
-                    color = PxColors.TextSecondary,
-                    fontSize = 12.5.sp,
-                    fontFamily = PxFonts.Mono
-                )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(2.dp)
+                ) {
+                    Text(
+                        text = PxStr.topupDebt,
+                        color = PxColors.TextPrimary,
+                        fontSize = 19.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Text(
+                        text = "${debt.customerName} · ${debt.number}",
+                        color = PxColors.TextSecondary,
+                        fontSize = 12.5.sp,
+                        fontFamily = PxFonts.Mono
+                    )
+                }
+                IconButton(onClick = onDismiss) {
+                    Icon(PxIcons.Close, contentDescription = PxStr.cancel, tint = PxColors.TextSecondary)
+                }
             }
 
             SheetSectionCard(title = PxStr.sectionAmountInterest) {

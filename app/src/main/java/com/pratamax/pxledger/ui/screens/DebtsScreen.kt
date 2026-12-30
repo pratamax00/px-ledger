@@ -62,7 +62,7 @@ import com.pratamax.pxledger.ui.theme.PxFonts
 import com.pratamax.pxledger.ui.theme.PxStr
 
 enum class DebtFilter { ACTIVE, OVERDUE, SOON, PAID, ALL }
-enum class DebtSort { DUE, AMOUNT, RECENT }
+enum class DebtSort { DUE, AMOUNT, RECENT, NAME_ASC, NAME_DESC }
 
 @Composable
 fun DebtsScreen(
@@ -118,6 +118,8 @@ fun DebtsScreen(
             )
             DebtSort.AMOUNT -> byQuery.sortedByDescending { it.remainingTotal }
             DebtSort.RECENT -> byQuery.sortedByDescending { it.id }
+            DebtSort.NAME_ASC -> byQuery.sortedBy { it.customerName.lowercase() }
+            DebtSort.NAME_DESC -> byQuery.sortedByDescending { it.customerName.lowercase() }
         }
     }
 
@@ -201,9 +203,11 @@ fun DebtsScreen(
                         border = BorderStroke(1.dp, PxColors.Border),
                         modifier = Modifier.clickable {
                             sort = when (sort) {
+                                DebtSort.RECENT -> DebtSort.NAME_ASC
+                                DebtSort.NAME_ASC -> DebtSort.NAME_DESC
+                                DebtSort.NAME_DESC -> DebtSort.DUE
                                 DebtSort.DUE -> DebtSort.AMOUNT
                                 DebtSort.AMOUNT -> DebtSort.RECENT
-                                DebtSort.RECENT -> DebtSort.DUE
                             }
                         }
                     ) {
@@ -223,6 +227,8 @@ fun DebtsScreen(
                                     DebtSort.DUE -> "${PxStr.sortDue} \u2191"
                                     DebtSort.AMOUNT -> "${PxStr.sortAmount} \u2193"
                                     DebtSort.RECENT -> "${PxStr.sortRecent} \u2193"
+                                    DebtSort.NAME_ASC -> PxStr.sortNameAsc
+                                    DebtSort.NAME_DESC -> PxStr.sortNameDesc
                                 },
                                 color = PxColors.TextPrimary,
                                 fontSize = 12.sp,
@@ -557,10 +563,13 @@ private fun DebtCard(
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
+                    val dueTxt = if (debt.dueDate.isNullOrBlank()) "—" else Formatters.formatDateId(debt.dueDate)
                     Text(
-                        text = Formatters.formatDateId(debt.transactionDate),
+                        text = "${PxStr.loanDateShort}: ${Formatters.formatDateId(debt.transactionDate)} · ${PxStr.dueDateShort}: $dueTxt",
                         color = PxColors.TextMuted,
-                        fontSize = 12.sp
+                        fontSize = 11.5.sp,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
                 }
 

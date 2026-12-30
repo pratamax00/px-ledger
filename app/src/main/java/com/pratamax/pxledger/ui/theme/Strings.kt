@@ -138,7 +138,13 @@ data class PxStrings(
     val topupAmountLabel: String,
     val topupApplyInterest: String,
     val activityHistoryTitle: String,
-    val noActivityYet: String
+    val noActivityYet: String,
+    val sortNameAsc: String,
+    val sortNameDesc: String,
+    val interestFixedChoice: String,
+    val interestFixedAmountLabel: String,
+    val loanDateShort: String,
+    val dueDateShort: String
 )
 
 private val IdStrings = PxStrings(
@@ -272,7 +278,13 @@ private val IdStrings = PxStrings(
     topupAmountLabel = "Nominal Tambahan (Rp)",
     topupApplyInterest = "Kenakan bunga tambahan",
     activityHistoryTitle = "Histori Aktivitas",
-    noActivityYet = "Belum ada histori aktivitas."
+    noActivityYet = "Belum ada histori aktivitas.",
+    sortNameAsc = "Nama A-Z",
+    sortNameDesc = "Nama Z-A",
+    interestFixedChoice = "Nominal (Rp)",
+    interestFixedAmountLabel = "Nominal Bunga per Periode (Rp)",
+    loanDateShort = "Pinjam",
+    dueDateShort = "Tempo"
 )
 
 private val EnStrings = PxStrings(
@@ -406,7 +418,13 @@ private val EnStrings = PxStrings(
     topupAmountLabel = "Additional Amount (Rp)",
     topupApplyInterest = "Apply extra interest",
     activityHistoryTitle = "Activity History",
-    noActivityYet = "No activity history yet."
+    noActivityYet = "No activity history yet.",
+    sortNameAsc = "Name A-Z",
+    sortNameDesc = "Name Z-A",
+    interestFixedChoice = "Fixed (Rp)",
+    interestFixedAmountLabel = "Interest Amount per Period (Rp)",
+    loanDateShort = "Loan",
+    dueDateShort = "Due"
 )
 
 val LocalPxStrings = staticCompositionLocalOf { IdStrings }

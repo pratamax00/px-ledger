@@ -2,6 +2,14 @@
 
 Semua perubahan penting pada proyek ini dicatat di berkas ini.
 
+## [v0.11.0] — 2026-12-30
+
+- **Semua Pop-up Anti-Tutup saat Scroll:** Seluruh bottom sheet (`DebtDetailSheet`, `DebtFormSheet`, `PaySheet`, `CustomerEditSheet`, `ExtendDueSheet`, `AboutAppSheet`, `TopupDebtSheet`) menonaktifkan gesture tarik-tutup saat scroll dan memakai tombol `X` di pojok kanan atas.
+- **Urutan Nama A-Z & Z-A:** Tombol urutkan di daftar hutang kini mencakup `Terbaru`, `Nama A-Z`, `Nama Z-A`, `Jatuh Tempo`, dan `Nominal`.
+- **Bunga Nominal (Rp):** Selain persentase (`10%`, `20%`, `Lainnya`), bunga pinjaman kini bisa diisi dalam nominal Rupiah tetap per periode (`Nominal (Rp)`), tetap dikalikan jumlah periode di backend maupun app.
+- **Label Tanggal Jelas di Kartu:** Tiap kartu hutang menampilkan `Pinjam: <tanggal> · Tempo: <tanggal>`.
+- **Chip Peminjam Terurut:** Di form tambah hutang, 2 peminjam terbaru tampil di depan lalu sisanya diurutkan A–Z.
+
 ## [v0.10.0] — 2026-12-30
 
 - **Histori Aktivitas & Tambah Pinjaman (Top-up):** Di sheet detail hutang kini ada bagian `Histori Aktivitas` yang menampilkan log pembuatan, tambah pinjaman, edit, dan pembayaran langsung dari `activity_logs` GoBack. Tombol `Tambah Pinjaman` memungkinkan menambah pokok ke hutang lama dengan opsi bunga tambahan.
