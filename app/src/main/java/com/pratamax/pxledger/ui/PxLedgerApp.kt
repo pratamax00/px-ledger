@@ -82,6 +82,7 @@ import com.pratamax.pxledger.ui.components.DebtFormSheet
 import com.pratamax.pxledger.ui.components.ExtendDueSheet
 import com.pratamax.pxledger.ui.components.FloatingUpdateBanner
 import com.pratamax.pxledger.ui.components.PaySheet
+import com.pratamax.pxledger.ui.components.TopupDebtSheet
 import com.pratamax.pxledger.ui.components.PxCompactLogo
 import com.pratamax.pxledger.ui.components.PxIcons
 import com.pratamax.pxledger.ui.components.PxSplashScreen
@@ -125,6 +126,7 @@ fun PxLedgerApp(
     var editingDebt by remember { mutableStateOf<DebtDto?>(null) }
     var payingDebt by remember { mutableStateOf<DebtDto?>(null) }
     var extendingDebt by remember { mutableStateOf<DebtDto?>(null) }
+    var topupDebtTarget by remember { mutableStateOf<DebtDto?>(null) }
     var showAboutSheet by remember { mutableStateOf(false) }
     var fabExpanded by remember { mutableStateOf(false) }
     var editingCustomer by remember { mutableStateOf<CustomerDto?>(null) }
@@ -582,6 +584,10 @@ fun PxLedgerApp(
                                 payingDebt = activeDetailDebt
                                 detailDebtId = null
                             },
+                            onTopup = {
+                                topupDebtTarget = activeDetailDebt
+                                detailDebtId = null
+                            },
                             onExtendDue = {
                                 extendingDebt = activeDetailDebt
                                 detailDebtId = null
@@ -660,6 +666,28 @@ fun PxLedgerApp(
                                             }
                                             payingDebt = null
                                             showSnack("Cicilan tercatat.")
+                                            reloadDashboard()
+                                        }
+                                        .onFailure { handleApiFailure(it) }
+                                    isMutating = false
+                                }
+                            }
+                        )
+                    }
+
+                    val topupTarget = topupDebtTarget
+                    if (topupTarget != null) {
+                        TopupDebtSheet(
+                            debt = topupTarget,
+                            isBusy = isMutating,
+                            onDismiss = { topupDebtTarget = null },
+                            onSubmit = { req ->
+                                scope.launch {
+                                    isMutating = true
+                                    apiClient.topupDebt(prefs.sessionToken, topupTarget.id, req)
+                                        .onSuccess {
+                                            topupDebtTarget = null
+                                            showSnack("Pinjaman berhasil ditambahkan.")
                                             reloadDashboard()
                                         }
                                         .onFailure { handleApiFailure(it) }

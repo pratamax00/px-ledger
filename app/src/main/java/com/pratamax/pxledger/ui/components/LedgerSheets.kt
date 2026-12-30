@@ -45,7 +45,9 @@ import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberDatePickerState
@@ -74,6 +76,7 @@ import com.pratamax.pxledger.data.CreatePaymentRequest
 import com.pratamax.pxledger.data.CustomerDto
 import com.pratamax.pxledger.data.DebtDto
 import com.pratamax.pxledger.data.PaymentDto
+import com.pratamax.pxledger.data.TopupDebtRequest
 import com.pratamax.pxledger.data.UpdateCustomerRequest
 import com.pratamax.pxledger.data.UpdateDebtRequest
 import com.pratamax.pxledger.ui.theme.PxColors
@@ -129,15 +132,20 @@ fun DebtDetailSheet(
     onDismiss: () -> Unit,
     onEdit: () -> Unit,
     onPay: () -> Unit,
+    onTopup: () -> Unit,
     onExtendDue: () -> Unit,
     onRemindWa: () -> Unit,
     onDeleteDebt: () -> Unit,
     onDeletePayment: (PaymentDto) -> Unit
 ) {
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val sheetState = rememberModalBottomSheetState(
+        skipPartiallyExpanded = true,
+        confirmValueChange = { it != SheetValue.Hidden }
+    )
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
+        dragHandle = null,
         containerColor = PxColors.SheetBg
     ) {
         Column(
@@ -171,6 +179,9 @@ fun DebtDetailSheet(
                 IconButton(onClick = onDeleteDebt) {
                     Icon(PxIcons.Trash, contentDescription = PxStr.delete, tint = PxColors.Destructive)
                 }
+                IconButton(onClick = onDismiss) {
+                    Icon(PxIcons.Close, contentDescription = PxStr.cancel, tint = PxColors.TextSecondary)
+                }
             }
 
             Spacer(modifier = Modifier.height(12.dp))
@@ -187,7 +198,8 @@ fun DebtDetailSheet(
                 ) {
                     DetailRow(PxStr.principalAmount, Formatters.formatRp(debt.principalAmount))
                     if (debt.interestAmount > 0L) {
-                        DetailRow("${PxStr.interestLabel} (${debt.interestRate}%)", Formatters.formatRp(debt.interestAmount))
+                        val termNote = if (debt.termCount > 1) " × ${debt.termCount} ${PxStr.periodUnitShort}" else ""
+                        DetailRow("${PxStr.interestLabel} (${debt.interestRate}%$termNote)", Formatters.formatRp(debt.interestAmount))
                     }
                     DetailRow("Total", Formatters.formatRp(debt.totalAmount))
                     DetailRow(PxStr.paidLabel, Formatters.formatRp(debt.paidTotal))
@@ -240,12 +252,20 @@ fun DebtDetailSheet(
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     OutlinedButton(
+                        onClick = onTopup,
+                        shape = RoundedCornerShape(10.dp),
+                        border = BorderStroke(1.dp, PxColors.Primary.copy(alpha = 0.5f)),
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        Text(PxStr.topupDebt, color = PxColors.TextPrimary, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                    }
+                    OutlinedButton(
                         onClick = onExtendDue,
                         shape = RoundedCornerShape(10.dp),
                         border = BorderStroke(1.dp, PxColors.Border),
                         modifier = Modifier.weight(1f)
                     ) {
-                        Text(PxStr.extendDue, color = PxColors.TextPrimary, fontSize = 12.5.sp, fontWeight = FontWeight.Medium)
+                        Text(PxStr.extendDue, color = PxColors.TextPrimary, fontSize = 12.sp, fontWeight = FontWeight.Medium)
                     }
                     if (debt.customerPhone.isNotBlank()) {
                         OutlinedButton(
@@ -327,6 +347,54 @@ fun DebtDetailSheet(
                 }
             }
 
+            Spacer(modifier = Modifier.height(16.dp))
+
+            Text(
+                text = PxStr.activityHistoryTitle,
+                color = PxColors.TextPrimary,
+                fontSize = 14.sp,
+                fontWeight = FontWeight.SemiBold
+            )
+            Spacer(modifier = Modifier.height(8.dp))
+
+            if (debt.history.isEmpty()) {
+                Text(
+                    text = PxStr.noActivityYet,
+                    color = PxColors.TextMuted,
+                    fontSize = 12.5.sp
+                )
+            } else {
+                Surface(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(12.dp),
+                    color = PxColors.Surface,
+                    border = BorderStroke(1.dp, PxColors.Border)
+                ) {
+                    Column(
+                        modifier = Modifier.padding(12.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        debt.history.forEachIndexed { idx, item ->
+                            if (idx > 0) HorizontalDivider(color = PxColors.Divider)
+                            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                Text(
+                                    text = item.description.ifBlank { item.event },
+                                    color = PxColors.TextPrimary,
+                                    fontSize = 12.5.sp,
+                                    fontWeight = FontWeight.Medium
+                                )
+                                Text(
+                                    text = item.createdAt,
+                                    color = PxColors.TextMuted,
+                                    fontSize = 11.sp,
+                                    fontFamily = PxFonts.Mono
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+
             Spacer(modifier = Modifier.height(20.dp))
         }
     }
@@ -401,8 +469,31 @@ fun DebtFormSheet(
             } else ""
         )
     }
+    var termChoice by remember(editing) {
+        mutableStateOf(
+            when (val tc = editing?.termCount ?: 1) {
+                1 -> "1"
+                2 -> "2"
+                3 -> "3"
+                6 -> "6"
+                else -> "custom"
+            }
+        )
+    }
+    var customTerm by remember(editing) {
+        val tc = editing?.termCount ?: 1
+        mutableStateOf(if (tc in listOf(1, 2, 3, 6)) "" else tc.toString())
+    }
     var txDate by remember(editing) { mutableStateOf(editing?.transactionDate?.takeIf { it.isNotBlank() } ?: Formatters.todayIso()) }
-    var dueDate by remember(editing) { mutableStateOf(editing?.dueDate.orEmpty()) }
+    var dueDate by remember(editing) {
+        mutableStateOf(
+            editing?.dueDate ?: Formatters.addDaysIso(
+                30L * (editing?.termCount ?: 1),
+                runCatching { java.time.LocalDate.parse((editing?.transactionDate ?: Formatters.todayIso()).take(10)) }
+                    .getOrElse { java.time.LocalDate.now() }
+            )
+        )
+    }
     var notes by remember(editing) { mutableStateOf(editing?.notes.orEmpty()) }
     var showTxPicker by remember { mutableStateOf(false) }
     var showDuePicker by remember { mutableStateOf(false) }
@@ -446,9 +537,16 @@ fun DebtFormSheet(
         ) { DatePicker(state = pickerState) }
     }
 
+    val termCountVal = when (termChoice) {
+        "1" -> 1
+        "2" -> 2
+        "3" -> 3
+        "6" -> 6
+        else -> (customTerm.toIntOrNull() ?: 1).coerceIn(1, 120)
+    }
     val amountVal = Formatters.parsePositiveAmount(principal)
     val rateVal = if (interestChoice == "none") 0.0 else interestRate.toDoubleOrNull() ?: 0.0
-    val interestVal = Formatters.computeFlatInterest(amountVal ?: 0L, rateVal)
+    val interestVal = Formatters.computeFlatInterest(amountVal ?: 0L, rateVal, termCountVal)
     val totalVal = (amountVal ?: 0L) + interestVal
     val disabledReason = when {
         name.isBlank() -> PxStr.errNameRequired
@@ -626,7 +724,8 @@ fun DebtFormSheet(
                         ) {
                             if (interestVal > 0L) {
                                 val rateLabel = if (rateVal % 1.0 == 0.0) rateVal.toLong().toString() else rateVal.toString()
-                                SplitRow("${PxStr.interestLabel} ($rateLabel%)", interestVal, PxColors.Warning)
+                                val termTag = if (termCountVal > 1) " × $termCountVal ${PxStr.periodUnitShort}" else ""
+                                SplitRow("${PxStr.interestLabel} ($rateLabel%$termTag)", interestVal, PxColors.Warning)
                             }
                             DetailRow(
                                 label = PxStr.totalReturn,
@@ -647,6 +746,79 @@ fun DebtFormSheet(
 
             // Seksi 3: Jadwal & Catatan
             SheetSectionCard(title = PxStr.sectionSchedule) {
+                Text(
+                    text = PxStr.periodLabel,
+                    color = PxColors.TextMuted,
+                    fontSize = 11.5.sp,
+                    fontWeight = FontWeight.Medium
+                )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    listOf(
+                        "1" to "1",
+                        "2" to "2",
+                        "3" to "3",
+                        "6" to "6",
+                        "custom" to PxStr.interestCustom
+                    ).forEach { (key, label) ->
+                        val active = termChoice == key
+                        Surface(
+                            modifier = Modifier
+                                .weight(if (key == "custom") 1.5f else 1f)
+                                .clickable {
+                                    termChoice = key
+                                    val n = when (key) {
+                                        "1" -> 1
+                                        "2" -> 2
+                                        "3" -> 3
+                                        "6" -> 6
+                                        else -> (customTerm.toIntOrNull() ?: 1).coerceIn(1, 120)
+                                    }
+                                    val baseTx = runCatching { java.time.LocalDate.parse(txDate.take(10)) }
+                                        .getOrElse { java.time.LocalDate.now() }
+                                    dueDate = Formatters.addDaysIso(30L * n, baseTx)
+                                },
+                            shape = RoundedCornerShape(9.dp),
+                            color = if (active) PxColors.Primary else PxColors.SurfaceElevated,
+                            border = BorderStroke(1.dp, if (active) PxColors.Primary else PxColors.Border)
+                        ) {
+                            Box(
+                                modifier = Modifier.padding(vertical = 8.dp),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text(
+                                    text = label,
+                                    color = if (active) PxColors.OnPrimary else PxColors.TextSecondary,
+                                    fontSize = 12.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    maxLines = 1
+                                )
+                            }
+                        }
+                    }
+                }
+                if (termChoice == "custom") {
+                    OutlinedTextField(
+                        value = customTerm,
+                        onValueChange = { raw ->
+                            val clean = raw.filter { it.isDigit() }
+                            customTerm = clean
+                            val n = (clean.toIntOrNull() ?: 1).coerceIn(1, 120)
+                            val baseTx = runCatching { java.time.LocalDate.parse(txDate.take(10)) }
+                                .getOrElse { java.time.LocalDate.now() }
+                            dueDate = Formatters.addDaysIso(30L * n, baseTx)
+                        },
+                        label = { Text(PxStr.periodLabel) },
+                        singleLine = true,
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                        colors = sheetFieldColors(),
+                        shape = RoundedCornerShape(10.dp),
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
+
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -738,6 +910,7 @@ fun DebtFormSheet(
                                             principalAmount = amountVal,
                                             interestType = type,
                                             interestRate = rate,
+                                            termCount = termCountVal,
                                             transactionDate = txDate.trim().ifBlank { null },
                                             dueDate = dueDate.trim().ifBlank { null },
                                             notes = notes.trim()
@@ -752,6 +925,7 @@ fun DebtFormSheet(
                                             principalAmount = amountVal,
                                             interestType = type,
                                             interestRate = rate,
+                                            termCount = termCountVal,
                                             transactionDate = txDate.trim().ifBlank { null },
                                             dueDate = dueDate.trim().ifBlank { null },
                                             notes = notes.trim()
@@ -1835,5 +2009,197 @@ private fun ChangelogItem(version: String, summary: String) {
             color = PxColors.TextSecondary,
             fontSize = 12.sp
         )
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun TopupDebtSheet(
+    debt: DebtDto,
+    isBusy: Boolean,
+    onDismiss: () -> Unit,
+    onSubmit: (TopupDebtRequest) -> Unit
+) {
+    var amount by remember(debt) { mutableStateOf("") }
+    var addInterest by remember(debt) { mutableStateOf(debt.interestType == "flat_percentage" && debt.interestRate > 0.0) }
+    var rateStr by remember(debt) {
+        mutableStateOf(
+            if (debt.interestRate > 0.0) {
+                if (debt.interestRate % 1.0 == 0.0) debt.interestRate.toLong().toString()
+                else debt.interestRate.toString()
+            } else "10"
+        )
+    }
+    var notes by remember { mutableStateOf("") }
+    var confirmTopup by remember { mutableStateOf(false) }
+
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val parsedAmt = Formatters.parsePositiveAmount(amount)
+    val rateVal = if (addInterest) rateStr.toDoubleOrNull()?.coerceIn(0.0, 200.0) ?: 0.0 else 0.0
+    val extraInt = Formatters.computeFlatInterest(parsedAmt ?: 0L, rateVal, 1)
+
+    if (confirmTopup && parsedAmt != null) {
+        AlertDialog(
+            onDismissRequest = { confirmTopup = false },
+            containerColor = PxColors.Surface,
+            title = { Text(PxStr.topupDebt, color = PxColors.TextPrimary, fontWeight = FontWeight.Bold) },
+            text = {
+                Text(
+                    text = "${debt.customerName} · +${Formatters.formatRp(parsedAmt + extraInt)}",
+                    color = PxColors.TextSecondary,
+                    fontSize = 13.5.sp
+                )
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        confirmTopup = false
+                        onSubmit(
+                            TopupDebtRequest(
+                                amount = parsedAmt,
+                                addInterest = addInterest,
+                                extraRate = rateVal,
+                                notes = notes.trim()
+                            )
+                        )
+                    },
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = PxColors.Primary,
+                        contentColor = PxColors.OnPrimary
+                    )
+                ) { Text(PxStr.confirmProceed) }
+            },
+            dismissButton = {
+                TextButton(onClick = { confirmTopup = false }) { Text(PxStr.cancel, color = PxColors.TextSecondary) }
+            }
+        )
+    }
+
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = sheetState,
+        containerColor = PxColors.SheetBg
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .navigationBarsPadding()
+                .imePadding()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 18.dp, vertical = 6.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(
+                    text = PxStr.topupDebt,
+                    color = PxColors.TextPrimary,
+                    fontSize = 19.sp,
+                    fontWeight = FontWeight.Bold
+                )
+                Text(
+                    text = "${debt.customerName} · ${debt.number}",
+                    color = PxColors.TextSecondary,
+                    fontSize = 12.5.sp,
+                    fontFamily = PxFonts.Mono
+                )
+            }
+
+            SheetSectionCard(title = PxStr.sectionAmountInterest) {
+                OutlinedTextField(
+                    value = amount,
+                    onValueChange = { amount = it.filter { ch -> ch.isDigit() } },
+                    label = { Text(PxStr.topupAmountLabel) },
+                    placeholder = { Text("0", fontSize = 14.sp, color = PxColors.TextMuted) },
+                    singleLine = true,
+                    visualTransformation = ThousandSeparatorTransformation,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    colors = sheetFieldColors(),
+                    shape = RoundedCornerShape(10.dp),
+                    modifier = Modifier.fillMaxWidth()
+                )
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = PxStr.topupApplyInterest,
+                        color = PxColors.TextPrimary,
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.Medium
+                    )
+                    Switch(
+                        checked = addInterest,
+                        onCheckedChange = { addInterest = it }
+                    )
+                }
+
+                if (addInterest) {
+                    OutlinedTextField(
+                        value = rateStr,
+                        onValueChange = { rateStr = it.filter { ch -> ch.isDigit() || ch == '.' } },
+                        label = { Text(PxStr.interestRate) },
+                        singleLine = true,
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                        colors = sheetFieldColors(),
+                        shape = RoundedCornerShape(10.dp),
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
+
+                if (parsedAmt != null) {
+                    Surface(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(10.dp),
+                        color = PxColors.SurfaceElevated,
+                        border = BorderStroke(1.dp, PxColors.Border)
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                            verticalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
+                            DetailRow(PxStr.topupAmountLabel, Formatters.formatRp(parsedAmt))
+                            if (extraInt > 0L) {
+                                SplitRow(PxStr.extraInterestPreview, extraInt, PxColors.Warning)
+                            }
+                            HorizontalDivider(color = PxColors.Divider)
+                            DetailRow(
+                                PxStr.totalReturn,
+                                Formatters.formatRp(debt.remainingTotal + parsedAmt + extraInt),
+                                bold = true
+                            )
+                        }
+                    }
+                }
+
+                OutlinedTextField(
+                    value = notes,
+                    onValueChange = { notes = it },
+                    label = { Text(PxStr.notes) },
+                    singleLine = true,
+                    colors = sheetFieldColors(),
+                    shape = RoundedCornerShape(10.dp),
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
+
+            Button(
+                onClick = { confirmTopup = true },
+                enabled = !isBusy && parsedAmt != null,
+                shape = RoundedCornerShape(12.dp),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = PxColors.Primary,
+                    contentColor = PxColors.OnPrimary
+                ),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(50.dp)
+            ) {
+                Text(PxStr.save, fontWeight = FontWeight.SemiBold, fontSize = 14.5.sp)
+            }
+
+            Spacer(modifier = Modifier.height(14.dp))
+        }
     }
 }

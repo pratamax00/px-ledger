@@ -88,12 +88,13 @@ object Formatters {
 
     /**
      * Bunga flat yang sama dengan `compute_interest` di backend GoBack:
-     * `round(principal * rate / 100)`, rate dibatasi 0..200.
+     * `round(principal * (rate / 100) * termCount)`, rate dibatasi 0..200.
      */
-    fun computeFlatInterest(principal: Long, ratePercent: Double): Long {
+    fun computeFlatInterest(principal: Long, ratePercent: Double, termCount: Int = 1): Long {
         if (principal <= 0L || ratePercent <= 0.0) return 0L
         val rate = ratePercent.coerceAtMost(200.0)
-        return kotlin.math.round(principal.toDouble() * (rate / 100.0)).toLong().coerceAtLeast(0L)
+        val terms = termCount.coerceAtLeast(1)
+        return kotlin.math.round(principal.toDouble() * (rate / 100.0) * terms).toLong().coerceAtLeast(0L)
     }
 
     /**

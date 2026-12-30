@@ -71,6 +71,7 @@ class GoBackApiClient(
                 put("principal_amount", req.principalAmount)
                 put("interest_type", req.interestType)
                 put("interest_rate", req.interestRate)
+                put("term_count", req.termCount)
                 if (!req.transactionDate.isNullOrBlank()) put("transaction_date", req.transactionDate.trim())
                 if (!req.dueDate.isNullOrBlank()) put("due_date", req.dueDate.trim())
                 if (req.notes.isNotBlank()) put("notes", req.notes.trim())
@@ -88,11 +89,27 @@ class GoBackApiClient(
                 put("principal_amount", req.principalAmount)
                 put("interest_type", req.interestType)
                 put("interest_rate", req.interestRate)
+                if (req.termCount != null) put("term_count", req.termCount)
                 if (!req.transactionDate.isNullOrBlank()) put("transaction_date", req.transactionDate.trim())
                 if (!req.dueDate.isNullOrBlank()) put("due_date", req.dueDate.trim())
                 put("notes", req.notes.trim())
             }
             request("PUT", "/api/debts/$debtId", token = token, body = payload.toString())
+            Unit
+        }
+    }
+
+
+    suspend fun topupDebt(token: String, debtId: Long, req: TopupDebtRequest): Result<Unit> = withContext(Dispatchers.IO) {
+        runCatching {
+            val payload = JSONObject().apply {
+                put("amount", req.amount)
+                put("add_interest", req.addInterest)
+                if (req.addInterest) put("extra_rate", req.extraRate)
+                if (!req.dueDate.isNullOrBlank()) put("due_date", req.dueDate.trim())
+                if (req.notes.isNotBlank()) put("notes", req.notes.trim())
+            }
+            request("POST", "/api/debts/$debtId/topup", token = token, body = payload.toString())
             Unit
         }
     }
@@ -260,6 +277,20 @@ class GoBackApiClient(
                             )
                         }
                     }
+                    val hArr = d.optJSONArray("history") ?: JSONArray()
+                    val history = buildList(hArr.length()) {
+                        for (k in 0 until hArr.length()) {
+                            val h = hArr.optJSONObject(k) ?: continue
+                            add(
+                                ActivityItemDto(
+                                    id = h.optLong("id", 0L),
+                                    event = h.optString("event", ""),
+                                    description = h.optString("description", ""),
+                                    createdAt = h.optString("created_at", "")
+                                )
+                            )
+                        }
+                    }
                     val dueRaw = if (d.isNull("due_date")) null else d.optString("due_date", "").ifBlank { null }
                     add(
                         DebtDto(
@@ -272,6 +303,7 @@ class GoBackApiClient(
                             interestType = d.optString("interest_type", "none"),
                             interestRate = d.optDouble("interest_rate", 0.0),
                             interestAmount = d.optLong("interest_amount", 0L),
+                            termCount = d.optInt("term_count", 1).coerceAtLeast(1),
                             totalAmount = d.optLong("total_amount", 0L),
                             paidTotal = d.optLong("paid_total", 0L),
                             remainingTotal = d.optLong("remaining_total", 0L),
@@ -279,7 +311,8 @@ class GoBackApiClient(
                             transactionDate = d.optString("transaction_date", ""),
                             dueDate = dueRaw,
                             notes = d.optString("notes", ""),
-                            payments = payments
+                            payments = payments,
+                            history = history
                         )
                     )
                 }

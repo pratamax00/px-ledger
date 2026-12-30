@@ -202,6 +202,7 @@ class LedgerLogicTest {
         assertEquals(100000L, Formatters.computeFlatInterest(1000000L, 10.0))
         assertEquals(200000L, Formatters.computeFlatInterest(1000000L, 20.0))
         assertEquals(150000L, Formatters.computeFlatInterest(1000000L, 15.0))
+        assertEquals(300000L, Formatters.computeFlatInterest(1000000L, 10.0, termCount = 3))
         assertEquals(0L, Formatters.computeFlatInterest(0L, 10.0))
     }
 

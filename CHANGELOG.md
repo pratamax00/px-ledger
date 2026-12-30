@@ -2,6 +2,12 @@
 
 Semua perubahan penting pada proyek ini dicatat di berkas ini.
 
+## [v0.10.0] — 2026-12-30
+
+- **Histori Aktivitas & Tambah Pinjaman (Top-up):** Di sheet detail hutang kini ada bagian `Histori Aktivitas` yang menampilkan log pembuatan, tambah pinjaman, edit, dan pembayaran langsung dari `activity_logs` GoBack. Tombol `Tambah Pinjaman` memungkinkan menambah pokok ke hutang lama dengan opsi bunga tambahan.
+- **Pilihan Periode (30 Hari / Periode):** Form tambah/ubah hutang punya pemilih jumlah periode (`1`, `2`, `3`, `6`, `Lainnya`); jatuh tempo otomatis dihitung `N × 30 hari` (tetap bisa diedit manual) dan bunga dikali jumlah periode.
+- **Detail Sheet Anti-Tutup saat Scroll:** Gesture tarik-tutup dimatikan di `DebtDetailSheet` dan diganti tombol `X` di pojok kanan atas.
+
 ## [v0.9.1] — 2026-12-30
 
 - **Opsi Bunga Perpanjangan Tempo:** Pilihan preset di sheet `Perpanjang Tempo` kini `+10%` dan `+20%` (sebelumnya `+5%` dan `+10%`), tetap dihitung flat dari pokok.

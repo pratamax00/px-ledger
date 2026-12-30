@@ -131,7 +131,14 @@ data class PxStrings(
     val confirmPayTitle: String,
     val confirmPayFullTitle: String,
     val confirmSaveDebtTitle: String,
-    val confirmProceed: String
+    val confirmProceed: String,
+    val periodLabel: String,
+    val periodUnitShort: String,
+    val topupDebt: String,
+    val topupAmountLabel: String,
+    val topupApplyInterest: String,
+    val activityHistoryTitle: String,
+    val noActivityYet: String
 )
 
 private val IdStrings = PxStrings(
@@ -258,7 +265,14 @@ private val IdStrings = PxStrings(
     confirmPayTitle = "Simpan Cicilan?",
     confirmPayFullTitle = "Lunasi Semua Hutang?",
     confirmSaveDebtTitle = "Simpan Catatan Hutang?",
-    confirmProceed = "Ya, Lanjutkan"
+    confirmProceed = "Ya, Lanjutkan",
+    periodLabel = "Periode (30 hari / periode)",
+    periodUnitShort = "periode",
+    topupDebt = "Tambah Pinjaman",
+    topupAmountLabel = "Nominal Tambahan (Rp)",
+    topupApplyInterest = "Kenakan bunga tambahan",
+    activityHistoryTitle = "Histori Aktivitas",
+    noActivityYet = "Belum ada histori aktivitas."
 )
 
 private val EnStrings = PxStrings(
@@ -385,7 +399,14 @@ private val EnStrings = PxStrings(
     confirmPayTitle = "Save Payment?",
     confirmPayFullTitle = "Pay Full Balance?",
     confirmSaveDebtTitle = "Save Debt Record?",
-    confirmProceed = "Yes, Proceed"
+    confirmProceed = "Yes, Proceed",
+    periodLabel = "Period (30 days / period)",
+    periodUnitShort = "period(s)",
+    topupDebt = "Add Principal",
+    topupAmountLabel = "Additional Amount (Rp)",
+    topupApplyInterest = "Apply extra interest",
+    activityHistoryTitle = "Activity History",
+    noActivityYet = "No activity history yet."
 )
 
 val LocalPxStrings = staticCompositionLocalOf { IdStrings }

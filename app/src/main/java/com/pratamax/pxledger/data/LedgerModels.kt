@@ -17,6 +17,14 @@ data class PaymentDto(
 )
 
 @Immutable
+data class ActivityItemDto(
+    val id: Long,
+    val event: String,
+    val description: String,
+    val createdAt: String
+)
+
+@Immutable
 data class DebtDto(
     val id: Long,
     val number: String,
@@ -27,6 +35,7 @@ data class DebtDto(
     val interestType: String,
     val interestRate: Double,
     val interestAmount: Long,
+    val termCount: Int = 1,
     val totalAmount: Long,
     val paidTotal: Long,
     val remainingTotal: Long,
@@ -34,7 +43,8 @@ data class DebtDto(
     val transactionDate: String,
     val dueDate: String?,
     val notes: String,
-    val payments: List<PaymentDto>
+    val payments: List<PaymentDto>,
+    val history: List<ActivityItemDto> = emptyList()
 )
 
 @Immutable
@@ -85,6 +95,7 @@ data class CreateDebtRequest(
     val principalAmount: Long,
     val interestType: String = "none",
     val interestRate: Double = 0.0,
+    val termCount: Int = 1,
     val transactionDate: String? = null,
     val dueDate: String? = null,
     val notes: String = ""
@@ -97,7 +108,17 @@ data class UpdateDebtRequest(
     val principalAmount: Long,
     val interestType: String = "none",
     val interestRate: Double = 0.0,
+    val termCount: Int? = null,
     val transactionDate: String? = null,
+    val dueDate: String? = null,
+    val notes: String = ""
+)
+
+@Immutable
+data class TopupDebtRequest(
+    val amount: Long,
+    val addInterest: Boolean = false,
+    val extraRate: Double = 0.0,
     val dueDate: String? = null,
     val notes: String = ""
 )
