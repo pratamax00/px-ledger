@@ -2,6 +2,12 @@
 
 Semua perubahan penting pada proyek ini dicatat di berkas ini.
 
+## [v0.16.0] — 2026-12-31
+
+- **Kartu Ringkasan Jadi Satu Kartu Bersih (mobile-first):** semua angka ringkasan menyatu di satu kartu dengan pemisah garis tipis, bukan tumpukan kartu bersarang — hero `Total Sisa Piutang` (26sp + persen sejajar + progress), baris `Total Dipinjamkan`, blok `Belum Dibayar` & `Sudah Dibayar` (masing-masing dengan sub-baris Pokok dan Bunga di-indent), jadi tidak ada kotak di dalam kotak.
+- **Filter Status Satu Baris:** `Aktif`, `Telat`, `Segera`, `Lunas` jadi empat chip ringkas berjajar (angka di atas, label di bawah) dengan lebar sama — hemat tinggi layar dan semuanya bisa diketuk untuk memfilter.
+- **Kartu Hutang Diratakan:** blok nominal bersarang & bento tanggal dihapus. Sekarang: header (avatar, nama, badge) → nominal sisa datar dengan persen di kanan → progress → baris Pokok | Bunga → garis → Tempo | Pinjam → footer `Terbayar · Total` → tombol aksi. Jarak dan tinggi konsisten untuk layar 320–412dp.
+
 ## [v0.15.3] — 2026-12-31
 
 - **Fix Nominal Terpotong di Kartu "Sudah Dibayar":** baris `Pokok` / `Bunga` di kartu kanan sebelumnya sejajar (label + angka satu baris) sehingga angka terpotong (`Rp 35.550.00…`). Sekarang tiap angka punya barisnya sendiri (label kecil di atas, nominal penuh di bawah), jadi tidak ada yang kepotong.
