@@ -61,6 +61,7 @@ private fun ActivityFeedItemDto.group(): ActivityGroup = when {
 
 private data class ActivityVisual(val label: String, val color: Color)
 
+@Composable
 private fun activityVisual(event: String): ActivityVisual = when (event) {
     "payment_recorded", "payment.created" -> ActivityVisual("Cicilan", PxColors.RunningGreen)
     "payment_deleted", "payment.cancelled" -> ActivityVisual("Batal Bayar", PxColors.Destructive)
