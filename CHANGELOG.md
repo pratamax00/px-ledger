@@ -2,6 +2,12 @@
 
 Semua perubahan penting pada proyek ini dicatat di berkas ini.
 
+## [v0.15.1] — 2026-12-30
+
+- **Card Total Sisa Piutang Didesain Ulang (Bento Asimetris gaya Nexasoft):** Hero `Total Sisa Piutang` dengan badge jumlah transaksi, lalu dua blok nominal **Belum Dibayar** (lebar) dan **Sudah Dibayar** (sempit) yang masing-masing memecah **Pokok** dan **Bunga**. Pil status jadi baris asimetris (Aktif 1.6 : Telat 1, Segera 1 : Lunas 1.6) — bukan lagi 4 kartu seragam.
+- **Card Piutang Ikut Dirapikan:** Nominal Sisa jadi blok hero (dengan sisa Pokok & Bunga), Terbayar jadi blok sempit, tanggal Tempo jadi blok lebar (merah saat telat) dan Pinjam jadi blok sempit.
+- **Backend:** `summary` di `/api/dashboard` kini mengirim `principal_lent`, `interest_lent`, `principal_paid`, `interest_paid` (dihitung dari `receivables.paid_principal/paid_interest`, sudah diverifikasi cocok dengan `paid_total` untuk 53/53 baris).
+
 ## [v0.15.0] — 2026-12-30
 
 - **Gabung Piutang:** Di detail piutang (jika peminjam punya ≥ 2 piutang aktif), kini ada tombol `Gabung Piutang` untuk menyatukan nominal pokok, bunga, serta riwayat cicilan dari beberapa transaksi menjadi satu piutang.
