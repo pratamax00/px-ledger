@@ -2,6 +2,11 @@
 
 Semua perubahan penting pada proyek ini dicatat di berkas ini.
 
+## [v0.15.2] — 2026-12-31
+
+- **Layout Card Total Sisa Piutang Dirombak Lagi (bento berhierarki):** kartu hero terpisah untuk `Total Sisa Piutang` (nominal besar + chip jumlah transaksi + persen lunas + progress), lalu baris bento asimetris **Belum Dibayar** (7fr) | **Sudah Dibayar** (5fr) yang masing-masing memecah Pokok & Bunga, dan di kolom kanan ada dua tile kecil **Telat** & **Segera**. Baris pil status jadi `Aktif` (lebar) + `Lunas` (sempit).
+- **Card Hutang Dirapikan:** satu blok hero `Sisa` (angka 22sp + progress + sisa Pokok & Bunga), bento tanggal `Tempo` (lebar, merah saat telat) | `Pinjam` (sempit), dan footer `Terbayar` / `Total`.
+
 ## [v0.15.1] — 2026-12-30
 
 - **Card Total Sisa Piutang Didesain Ulang (Bento Asimetris gaya Nexasoft):** Hero `Total Sisa Piutang` dengan badge jumlah transaksi, lalu dua blok nominal **Belum Dibayar** (lebar) dan **Sudah Dibayar** (sempit) yang masing-masing memecah **Pokok** dan **Bunga**. Pil status jadi baris asimetris (Aktif 1.6 : Telat 1, Segera 1 : Lunas 1.6) — bukan lagi 4 kartu seragam.

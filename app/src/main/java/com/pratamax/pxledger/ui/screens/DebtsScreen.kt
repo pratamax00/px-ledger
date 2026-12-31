@@ -423,259 +423,264 @@ private fun SummaryCard(
     val unpaidInterest = (summary.interestLent - summary.interestPaid).coerceAtLeast(0L)
     val totalTransactions = summary.activeCount + summary.paidCount
 
-    Surface(
-        modifier = Modifier
-            .fillMaxWidth()
-            .animateContentSize(),
-        shape = RoundedCornerShape(18.dp),
-        color = PxColors.Surface,
-        border = BorderStroke(1.dp, PxColors.Border)
+    Column(
+        modifier = Modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
-        Column(
-            modifier = Modifier.padding(14.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
+        // ══ KARTU HERO: Total Sisa Piutang ══
+        Surface(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(18.dp),
+            color = PxColors.Surface,
+            border = BorderStroke(1.dp, PxColors.Border)
         ) {
-            // ── HERO: satu titik fokus utama (Total Sisa + jumlah transaksi) ──
-            Surface(
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(14.dp),
-                color = PxColors.Primary.copy(alpha = 0.06f),
-                border = BorderStroke(1.dp, PxColors.Primary.copy(alpha = 0.22f))
+            Column(
+                modifier = Modifier.padding(15.dp),
+                verticalArrangement = Arrangement.spacedBy(11.dp)
             ) {
-                Column(
-                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
-                    verticalArrangement = Arrangement.spacedBy(2.dp)
+                // Head: judul + chip jumlah transaksi
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
+                    Text(
+                        text = PxStr.remainingTitle,
+                        color = PxColors.TextSecondary,
+                        fontSize = 12.5.sp,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                    Surface(
+                        shape = RoundedCornerShape(99.dp),
+                        color = PxColors.Primary.copy(alpha = 0.12f)
                     ) {
                         Text(
-                            text = PxStr.remainingTitle,
-                            color = PxColors.TextSecondary,
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.SemiBold
+                            text = "$totalTransactions ${PxStr.summaryTransactionUnit}",
+                            color = PxColors.Primary,
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Bold,
+                            modifier = Modifier.padding(horizontal = 9.dp, vertical = 3.dp)
                         )
-                        Surface(
-                            shape = RoundedCornerShape(7.dp),
-                            color = PxColors.Primary.copy(alpha = 0.14f)
-                        ) {
-                            Text(
-                                text = "$totalTransactions ${PxStr.summaryTransactionUnit}",
-                                color = PxColors.Primary,
-                                fontSize = 11.sp,
-                                fontWeight = FontWeight.SemiBold,
-                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
-                            )
-                        }
                     }
+                }
 
+                // Nilai hero + persen di kanan
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.Bottom,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = Formatters.formatRp(summary.totalRemaining),
+                            color = PxColors.TextPrimary,
+                            fontSize = 29.sp,
+                            fontWeight = FontWeight.Bold,
+                            fontFamily = PxFonts.Mono,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                        Text(
+                            text = "${PxStr.lentLabel} ${Formatters.formatRp(summary.totalLent)}",
+                            color = PxColors.TextMuted,
+                            fontSize = 11.5.sp,
+                            fontFamily = PxFonts.Mono,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                    Spacer(modifier = Modifier.width(10.dp))
+                    Column(horizontalAlignment = Alignment.End) {
+                        Text(
+                            text = "${(ratio * 100).toInt()}%",
+                            color = PxColors.RunningGreen,
+                            fontSize = 19.sp,
+                            fontWeight = FontWeight.Bold,
+                            fontFamily = PxFonts.Mono
+                        )
+                        Text(
+                            text = PxStr.paidLabel,
+                            color = PxColors.TextMuted,
+                            fontSize = 10.5.sp
+                        )
+                    }
+                }
+
+                // Progress bar tipis
+                LinearProgressIndicator(
+                    progress = { ratio },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(5.dp)
+                        .clip(RoundedCornerShape(99.dp)),
+                    color = PxColors.RunningGreen,
+                    trackColor = PxColors.SurfaceElevated
+                )
+            }
+        }
+
+        // ══ BENTO 2 KOLOM ASIMETRIS: Belum Dibayar | Sudah Dibayar ══
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            verticalAlignment = Alignment.Top
+        ) {
+            // Belum dibayar — blok besar (7fr)
+            Surface(
+                modifier = Modifier.weight(1.45f),
+                shape = RoundedCornerShape(16.dp),
+                color = PxColors.Surface,
+                border = BorderStroke(1.dp, PxColors.Border)
+            ) {
+                Column(
+                    modifier = Modifier.padding(13.dp),
+                    verticalArrangement = Arrangement.spacedBy(7.dp)
+                ) {
+                    Text(
+                        text = PxStr.summaryUnpaid,
+                        color = PxColors.TextMuted,
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.SemiBold
+                    )
                     Text(
                         text = Formatters.formatRp(summary.totalRemaining),
                         color = PxColors.TextPrimary,
-                        fontSize = 27.sp,
+                        fontSize = 16.5.sp,
                         fontWeight = FontWeight.Bold,
                         fontFamily = PxFonts.Mono,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
-
-                    Spacer(modifier = Modifier.height(6.dp))
-
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        LinearProgressIndicator(
-                            progress = { ratio },
-                            modifier = Modifier
-                                .weight(1f)
-                                .height(6.dp)
-                                .clip(RoundedCornerShape(3.dp)),
-                            color = PxColors.RunningGreen,
-                            trackColor = PxColors.SurfaceElevated
-                        )
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text(
-                            text = "${(ratio * 100).toInt()}%",
-                            color = PxColors.TextSecondary,
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            fontFamily = PxFonts.Mono
-                        )
-                    }
-
-                    Spacer(modifier = Modifier.height(4.dp))
-
-                    Text(
-                        text = "${PxStr.summaryAllTransactions}: ${Formatters.formatRp(summary.totalLent)}",
-                        color = PxColors.TextMuted,
-                        fontSize = 11.5.sp,
-                        fontFamily = PxFonts.Mono
-                    )
+                    HorizontalDivider(color = PxColors.Divider)
+                    SummarySplitLine(PxStr.principalShortLabel, unpaidPrincipal, PxColors.TextPrimary)
+                    SummarySplitLine(PxStr.interestLabel, unpaidInterest, PxColors.Warning)
                 }
             }
 
-            // ── BENTO ASIMETRIS: Belum Dibayar (lebar) | Sudah Dibayar (sempit) ──
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            // Sudah dibayar — blok sedang (5fr) dengan 2 metrik sekunder di bawah
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                SummaryAmountBlock(
-                    title = PxStr.summaryUnpaid,
-                    total = summary.totalRemaining,
-                    principal = unpaidPrincipal,
-                    interest = unpaidInterest,
-                    accent = PxColors.Destructive,
-                    totalColor = PxColors.TextPrimary,
-                    modifier = Modifier.weight(1.35f)
-                )
-                SummaryAmountBlock(
-                    title = PxStr.summaryPaid,
-                    total = summary.totalPaid,
-                    principal = summary.principalPaid,
-                    interest = summary.interestPaid,
-                    accent = PxColors.RunningGreen,
-                    totalColor = PxColors.RunningGreen,
-                    modifier = Modifier.weight(1f)
-                )
-            }
+                Surface(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(16.dp),
+                    color = PxColors.Surface,
+                    border = BorderStroke(1.dp, PxColors.Border)
+                ) {
+                    Column(
+                        modifier = Modifier.padding(13.dp),
+                        verticalArrangement = Arrangement.spacedBy(7.dp)
+                    ) {
+                        Text(
+                            text = PxStr.summaryPaid,
+                            color = PxColors.TextMuted,
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                        Text(
+                            text = Formatters.formatRp(summary.totalPaid),
+                            color = PxColors.RunningGreen,
+                            fontSize = 15.sp,
+                            fontWeight = FontWeight.Bold,
+                            fontFamily = PxFonts.Mono,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                        HorizontalDivider(color = PxColors.Divider)
+                        SummarySplitLine(PxStr.principalShortLabel, summary.principalPaid, PxColors.RunningGreen)
+                        SummarySplitLine(PxStr.interestLabel, summary.interestPaid, PxColors.RunningGreen)
+                    }
+                }
 
-            // ── STATUS BENTO ASIMETRIS: Aktif (lebar) + Telat, lalu Segera + Lunas (lebar) ──
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                StatPill(
-                    label = PxStr.activeLabel,
-                    count = summary.activeCount,
-                    valueColor = PxColors.TextPrimary,
-                    selected = filter == DebtFilter.ACTIVE,
-                    onClick = { onSelectFilter(DebtFilter.ACTIVE) },
-                    modifier = Modifier.weight(1.6f)
-                )
-                StatPill(
-                    label = PxStr.overdueLabel,
-                    count = summary.overdueCount,
-                    valueColor = PxColors.Destructive,
-                    selected = filter == DebtFilter.OVERDUE,
-                    onClick = { onSelectFilter(DebtFilter.OVERDUE) },
-                    modifier = Modifier.weight(1f)
-                )
-            }
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                StatPill(
-                    label = PxStr.dueSoonLabel,
-                    count = summary.dueSoonCount,
-                    valueColor = PxColors.Warning,
-                    selected = filter == DebtFilter.SOON,
-                    onClick = { onSelectFilter(DebtFilter.SOON) },
-                    modifier = Modifier.weight(1f)
-                )
-                StatPill(
-                    label = PxStr.filterPaid,
-                    count = summary.paidCount,
-                    valueColor = PxColors.RunningGreen,
-                    selected = filter == DebtFilter.PAID,
-                    onClick = { onSelectFilter(DebtFilter.PAID) },
-                    modifier = Modifier.weight(1.6f)
-                )
-            }
-
-            Button(
-                onClick = onAddDebt,
-                shape = RoundedCornerShape(12.dp),
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = PxColors.Primary,
-                    contentColor = PxColors.OnPrimary
-                ),
-                elevation = ButtonDefaults.buttonElevation(defaultElevation = 2.dp),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(44.dp)
-            ) {
-                Icon(
-                    imageVector = PxIcons.Plus,
-                    contentDescription = PxStr.addDebt,
-                    modifier = Modifier.size(16.dp)
-                )
-                Spacer(modifier = Modifier.width(6.dp))
-                Text(
-                    text = PxStr.addDebt,
-                    fontSize = 13.5.sp,
-                    fontWeight = FontWeight.SemiBold
-                )
+                // Dua tile kecil: Telat & Segera (aksen warna)
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    MiniStatTile(
+                        label = PxStr.overdueLabel,
+                        count = summary.overdueCount,
+                        color = PxColors.Destructive,
+                        selected = filter == DebtFilter.OVERDUE,
+                        onClick = { onSelectFilter(DebtFilter.OVERDUE) },
+                        modifier = Modifier.weight(1f)
+                    )
+                    MiniStatTile(
+                        label = PxStr.dueSoonLabel,
+                        count = summary.dueSoonCount,
+                        color = PxColors.Warning,
+                        selected = filter == DebtFilter.SOON,
+                        onClick = { onSelectFilter(DebtFilter.SOON) },
+                        modifier = Modifier.weight(1f)
+                    )
+                }
             }
         }
-    }
-}
 
-@Composable
-private fun SummaryAmountBlock(
-    title: String,
-    total: Long,
-    principal: Long,
-    interest: Long,
-    accent: Color,
-    totalColor: Color,
-    modifier: Modifier = Modifier
-) {
-    Surface(
-        modifier = modifier,
-        shape = RoundedCornerShape(12.dp),
-        color = PxColors.SurfaceElevated,
-        border = BorderStroke(1.dp, PxColors.Border)
-    ) {
-        Column(
-            modifier = Modifier.padding(horizontal = 11.dp, vertical = 10.dp),
-            verticalArrangement = Arrangement.spacedBy(5.dp)
+        // ══ BARIS PIL: Aktif + Lunas (bento lebar) ══
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
         ) {
+            StatPill(
+                label = PxStr.activeLabel,
+                count = summary.activeCount,
+                valueColor = PxColors.Primary,
+                selected = filter == DebtFilter.ACTIVE,
+                onClick = { onSelectFilter(DebtFilter.ACTIVE) },
+                modifier = Modifier.weight(1.5f)
+            )
+            StatPill(
+                label = PxStr.filterPaid,
+                count = summary.paidCount,
+                valueColor = PxColors.RunningGreen,
+                selected = filter == DebtFilter.PAID,
+                onClick = { onSelectFilter(DebtFilter.PAID) },
+                modifier = Modifier.weight(1f)
+            )
+        }
+
+        Button(
+            onClick = onAddDebt,
+            shape = RoundedCornerShape(13.dp),
+            colors = ButtonDefaults.buttonColors(
+                containerColor = PxColors.Primary,
+                contentColor = PxColors.OnPrimary
+            ),
+            elevation = ButtonDefaults.buttonElevation(defaultElevation = 2.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(46.dp)
+        ) {
+            Icon(
+                imageVector = PxIcons.Plus,
+                contentDescription = PxStr.addDebt,
+                modifier = Modifier.size(16.dp)
+            )
+            Spacer(modifier = Modifier.width(6.dp))
             Text(
-                text = title,
-                color = PxColors.TextMuted,
-                fontSize = 11.sp,
+                text = PxStr.addDebt,
+                fontSize = 13.5.sp,
                 fontWeight = FontWeight.SemiBold
             )
-            Text(
-                text = Formatters.formatRp(total),
-                color = totalColor,
-                fontSize = 15.sp,
-                fontWeight = FontWeight.Bold,
-                fontFamily = PxFonts.Mono,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-            HorizontalDivider(color = PxColors.Divider)
-            SummaryPartRow(
-                label = PxStr.principalShortLabel,
-                amount = principal,
-                color = accent
-            )
-            SummaryPartRow(
-                label = PxStr.interestLabel,
-                amount = interest,
-                color = accent
-            )
         }
     }
 }
 
 @Composable
-private fun SummaryPartRow(label: String, amount: Long, color: Color) {
+private fun SummarySplitLine(
+    label: String,
+    amount: Long,
+    color: Color,
+    modifier: Modifier = Modifier
+) {
     Row(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Text(
-            text = label,
-            color = PxColors.TextMuted,
-            fontSize = 10.5.sp
-        )
+        Text(text = label, color = PxColors.TextMuted, fontSize = 10.5.sp)
         Text(
             text = Formatters.formatRp(amount),
             color = if (amount > 0L) color else PxColors.TextMuted,
@@ -685,6 +690,50 @@ private fun SummaryPartRow(label: String, amount: Long, color: Color) {
             maxLines = 1,
             overflow = TextOverflow.Ellipsis
         )
+    }
+}
+
+@Composable
+private fun MiniStatTile(
+    label: String,
+    count: Int,
+    color: Color,
+    selected: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val bg by animateColorAsState(
+        targetValue = if (selected) color.copy(alpha = 0.16f) else PxColors.Surface,
+        label = "miniTileBg"
+    )
+    val border by animateColorAsState(
+        targetValue = if (selected) color.copy(alpha = 0.6f) else PxColors.Border,
+        label = "miniTileBorder"
+    )
+    Surface(
+        modifier = modifier.clickable(onClick = onClick),
+        shape = RoundedCornerShape(13.dp),
+        color = bg,
+        border = BorderStroke(1.dp, border)
+    ) {
+        Column(
+            modifier = Modifier.padding(horizontal = 10.dp, vertical = 9.dp),
+            verticalArrangement = Arrangement.spacedBy(1.dp)
+        ) {
+            Text(
+                text = label,
+                color = PxColors.TextMuted,
+                fontSize = 10.sp,
+                fontWeight = FontWeight.SemiBold
+            )
+            Text(
+                text = count.toString(),
+                color = color,
+                fontSize = 17.sp,
+                fontWeight = FontWeight.Bold,
+                fontFamily = PxFonts.Mono
+            )
+        }
     }
 }
 
@@ -796,32 +845,35 @@ private fun DebtCard(
             .fillMaxWidth()
             .animateContentSize()
             .clickable(onClick = onClick),
-        shape = RoundedCornerShape(16.dp),
+        shape = RoundedCornerShape(18.dp),
         color = PxColors.Surface,
         border = BorderStroke(
             width = 1.dp,
-            color = if (badge.tone == DueTone.OVERDUE) PxColors.Destructive.copy(alpha = 0.5f) else PxColors.Border
+            color = if (badge.tone == DueTone.OVERDUE) PxColors.Destructive.copy(alpha = 0.45f) else PxColors.Border
         )
     ) {
-        Column(modifier = Modifier.padding(14.dp)) {
-            // Header: Avatar + Nama + Badge Status
+        Column(
+            modifier = Modifier.padding(14.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            // ── Header: identitas + status ──
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Box(
                     modifier = Modifier
-                        .size(40.dp)
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(PxColors.SurfaceElevated),
+                        .size(42.dp)
+                        .clip(RoundedCornerShape(13.dp))
+                        .background(PxColors.Primary.copy(alpha = 0.10f)),
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
                         text = Formatters.initials(debt.customerName),
-                        color = PxColors.TextPrimary,
-                        fontSize = 13.5.sp,
+                        color = PxColors.Primary,
+                        fontSize = 14.sp,
                         fontWeight = FontWeight.Bold
                     )
                 }
 
-                Spacer(modifier = Modifier.width(10.dp))
+                Spacer(modifier = Modifier.width(11.dp))
 
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
@@ -832,148 +884,149 @@ private fun DebtCard(
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
-                    if (debt.notes.isNotBlank()) {
-                        Text(
-                            text = debt.notes.lineSequence().firstOrNull().orEmpty(),
-                            color = PxColors.TextMuted,
-                            fontSize = 11.5.sp,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                    }
+                    Text(
+                        text = debt.notes.lineSequence().firstOrNull()?.takeIf { it.isNotBlank() }
+                            ?: debt.number,
+                        color = PxColors.TextMuted,
+                        fontSize = 11.5.sp,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
                 }
 
                 Spacer(modifier = Modifier.width(8.dp))
 
                 Surface(
-                    shape = RoundedCornerShape(8.dp),
-                    color = badgeColor.copy(alpha = 0.14f)
+                    shape = RoundedCornerShape(99.dp),
+                    color = badgeColor.copy(alpha = 0.15f)
                 ) {
                     Text(
                         text = badge.label,
                         color = badgeColor,
-                        fontSize = 11.5.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp)
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.Bold,
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
                     )
                 }
             }
 
-            Spacer(modifier = Modifier.height(11.dp))
-
-            // Bento asimetris: Sisa (hero, lebar) | Terbayar (sempit)
-            Row(
+            // ── Hero nominal: Sisa Tagihan (penuh, angka besar) ──
+            Surface(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                shape = RoundedCornerShape(14.dp),
+                color = PxColors.SurfaceElevated
             ) {
-                Surface(
-                    modifier = Modifier.weight(1.65f),
-                    shape = RoundedCornerShape(11.dp),
-                    color = PxColors.Primary.copy(alpha = 0.06f),
-                    border = BorderStroke(1.dp, PxColors.Primary.copy(alpha = 0.20f))
+                Column(
+                    modifier = Modifier.padding(horizontal = 13.dp, vertical = 11.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
-                    Column(
-                        modifier = Modifier.padding(horizontal = 11.dp, vertical = 9.dp),
-                        verticalArrangement = Arrangement.spacedBy(2.dp)
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Text(PxStr.remainingShort, color = PxColors.TextMuted, fontSize = 10.5.sp, fontWeight = FontWeight.SemiBold)
                         Text(
-                            text = if (isPaid) PxStr.paidLabel else Formatters.formatRp(debt.remainingTotal),
-                            color = if (isPaid) PxColors.RunningGreen else PxColors.TextPrimary,
-                            fontSize = 17.sp,
-                            fontWeight = FontWeight.Bold,
-                            fontFamily = PxFonts.Mono,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
+                            text = PxStr.remainingShort,
+                            color = PxColors.TextMuted,
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.SemiBold
                         )
-                        if (!isPaid) {
-                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                Text(
-                                    text = "${PxStr.principalShortLabel} ${Formatters.formatRp(remPrincipal)}",
-                                    color = PxColors.TextMuted,
-                                    fontSize = 10.sp,
-                                    fontFamily = PxFonts.Mono,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-                            }
-                            Text(
-                                text = "${PxStr.interestLabel} ${Formatters.formatRp(remInterest)}",
-                                color = PxColors.TextMuted,
-                                fontSize = 10.sp,
-                                fontFamily = PxFonts.Mono,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
+                        Text(
+                            text = "${(progress * 100).toInt()}%",
+                            color = if (isPaid) PxColors.RunningGreen else PxColors.TextSecondary,
+                            fontSize = 11.5.sp,
+                            fontWeight = FontWeight.Bold,
+                            fontFamily = PxFonts.Mono
+                        )
+                    }
+
+                    Text(
+                        text = if (isPaid) PxStr.paidLabel else Formatters.formatRp(debt.remainingTotal),
+                        color = if (isPaid) PxColors.RunningGreen else PxColors.TextPrimary,
+                        fontSize = 22.sp,
+                        fontWeight = FontWeight.Bold,
+                        fontFamily = PxFonts.Mono,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+
+                    LinearProgressIndicator(
+                        progress = { progress },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(5.dp)
+                            .clip(RoundedCornerShape(99.dp)),
+                        color = if (isPaid) PxColors.RunningGreen else PxColors.Primary,
+                        trackColor = PxColors.Surface
+                    )
+
+                    if (!isPaid) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(9.dp)
+                        ) {
+                            SummarySplitLine(
+                                label = PxStr.principalShortLabel,
+                                amount = remPrincipal,
+                                color = PxColors.TextSecondary,
+                                modifier = Modifier.weight(1f)
+                            )
+                            SummarySplitLine(
+                                label = PxStr.interestLabel,
+                                amount = remInterest,
+                                color = PxColors.Warning,
+                                modifier = Modifier.weight(1f)
                             )
                         }
                     }
                 }
+            }
 
+            // ── Bento tanggal: Tempo (lebar, fokus) | Pinjam (sempit) ──
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(9.dp)
+            ) {
+                Surface(
+                    modifier = Modifier.weight(1.5f),
+                    shape = RoundedCornerShape(11.dp),
+                    color = if (badge.tone == DueTone.OVERDUE) PxColors.Destructive.copy(alpha = 0.09f) else PxColors.SurfaceElevated,
+                    border = if (badge.tone == DueTone.OVERDUE) BorderStroke(1.dp, PxColors.Destructive.copy(alpha = 0.35f)) else null
+                ) {
+                    Column(modifier = Modifier.padding(horizontal = 11.dp, vertical = 8.dp)) {
+                        Text(
+                            text = PxStr.dueDateShort,
+                            color = if (badge.tone == DueTone.OVERDUE) PxColors.Destructive else PxColors.TextMuted,
+                            fontSize = 10.5.sp,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                        Spacer(modifier = Modifier.height(2.dp))
+                        Text(
+                            text = if (debt.dueDate.isNullOrBlank()) PxStr.noDueDate else Formatters.formatDateId(debt.dueDate),
+                            color = if (badge.tone == DueTone.OVERDUE) PxColors.Destructive else PxColors.TextPrimary,
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.Bold,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                }
                 Surface(
                     modifier = Modifier.weight(1f),
                     shape = RoundedCornerShape(11.dp),
                     color = PxColors.SurfaceElevated
                 ) {
-                    Column(
-                        modifier = Modifier.padding(horizontal = 11.dp, vertical = 9.dp),
-                        verticalArrangement = Arrangement.spacedBy(3.dp)
-                    ) {
-                        Text(PxStr.paidLabel, color = PxColors.TextMuted, fontSize = 10.5.sp, fontWeight = FontWeight.SemiBold)
+                    Column(modifier = Modifier.padding(horizontal = 11.dp, vertical = 8.dp)) {
                         Text(
-                            text = Formatters.formatRp(debt.paidTotal),
-                            color = PxColors.RunningGreen,
-                            fontSize = 13.sp,
-                            fontWeight = FontWeight.Bold,
-                            fontFamily = PxFonts.Mono,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
+                            text = PxStr.loanDateShort,
+                            color = PxColors.TextMuted,
+                            fontSize = 10.5.sp
                         )
-                        Text(
-                            text = "${(progress * 100).toInt()}%",
-                            color = PxColors.TextSecondary,
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            fontFamily = PxFonts.Mono
-                        )
-                    }
-                }
-            }
-
-            Spacer(modifier = Modifier.height(8.dp))
-
-            // Bento asimetris tanggal: Tempo (lebar, fokus) | Pinjam (sempit)
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                Surface(
-                    modifier = Modifier.weight(1.35f),
-                    shape = RoundedCornerShape(9.dp),
-                    color = if (badge.tone == DueTone.OVERDUE) PxColors.Destructive.copy(alpha = 0.09f) else PxColors.SurfaceElevated
-                ) {
-                    Column(modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp)) {
-                        Text(PxStr.dueDateShort, color = PxColors.TextMuted, fontSize = 10.5.sp, fontWeight = FontWeight.SemiBold)
-                        Text(
-                            text = if (debt.dueDate.isNullOrBlank()) PxStr.noDueDate else Formatters.formatDateId(debt.dueDate),
-                            color = if (badge.tone == DueTone.OVERDUE) PxColors.Destructive else PxColors.TextPrimary,
-                            fontSize = 12.5.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                    }
-                }
-                Surface(
-                    modifier = Modifier.weight(1f),
-                    shape = RoundedCornerShape(9.dp),
-                    color = PxColors.SurfaceElevated
-                ) {
-                    Column(modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp)) {
-                        Text(PxStr.loanDateShort, color = PxColors.TextMuted, fontSize = 10.5.sp)
+                        Spacer(modifier = Modifier.height(2.dp))
                         Text(
                             text = Formatters.formatDateId(debt.transactionDate),
                             color = PxColors.TextSecondary,
-                            fontSize = 11.5.sp,
+                            fontSize = 12.sp,
                             fontWeight = FontWeight.Medium,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
@@ -982,17 +1035,29 @@ private fun DebtCard(
                 }
             }
 
-            Spacer(modifier = Modifier.height(9.dp))
-
-            LinearProgressIndicator(
-                progress = { progress },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(5.dp)
-                    .clip(RoundedCornerShape(3.dp)),
-                color = if (isPaid) PxColors.RunningGreen else PxColors.Primary,
-                trackColor = PxColors.SurfaceElevated
-            )
+            // ── Footer terbayar ──
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = "${PxStr.paidLabel} ${Formatters.formatRp(debt.paidTotal)}",
+                    color = PxColors.TextMuted,
+                    fontSize = 11.sp,
+                    fontFamily = PxFonts.Mono,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Text(
+                    text = "Total ${Formatters.formatRp(debt.totalAmount)}",
+                    color = PxColors.TextMuted,
+                    fontSize = 11.sp,
+                    fontFamily = PxFonts.Mono,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
 
             if (!isPaid) {
                 Spacer(modifier = Modifier.height(12.dp))
