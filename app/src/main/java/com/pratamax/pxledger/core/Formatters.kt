@@ -67,6 +67,16 @@ object Formatters {
 
     fun todayIso(): String = LocalDate.now().toString()
 
+    /** "2026-12-31 15:22" → "31 Des 2026 · 15:22" (aman kalau hanya tanggal). */
+    fun formatShortDateTime(raw: String?): String {
+        if (raw.isNullOrBlank()) return "—"
+        val text = raw.trim()
+        val datePart = text.take(10)
+        val timePart = text.drop(11).take(5).trim()
+        val dateLabel = formatDateId(datePart)
+        return if (timePart.isBlank()) dateLabel else "$dateLabel · $timePart"
+    }
+
     /** Tanggal ISO (YYYY-MM-DD) → epoch millis UTC, format yang dipakai DatePicker Material 3. */
     fun isoToEpochMillis(iso: String?): Long? {
         if (iso.isNullOrBlank()) return null

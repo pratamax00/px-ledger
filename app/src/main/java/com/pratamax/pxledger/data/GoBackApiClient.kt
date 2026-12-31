@@ -62,6 +62,30 @@ class GoBackApiClient(
         }
     }
 
+    suspend fun fetchActivity(token: String): Result<List<ActivityFeedItemDto>> = withContext(Dispatchers.IO) {
+        runCatching {
+            val raw = request("GET", "/api/activity", token = token)
+            val arr = JSONObject(raw).optJSONArray("items") ?: JSONArray()
+            buildList(arr.length()) {
+                for (i in 0 until arr.length()) {
+                    val o = arr.optJSONObject(i) ?: continue
+                    add(
+                        ActivityFeedItemDto(
+                            id = o.optLong("id", 0L),
+                            event = o.optString("event", ""),
+                            description = o.optString("description", ""),
+                            createdAt = o.optString("created_at", ""),
+                            subjectType = o.optString("subject_type", ""),
+                            subjectId = o.optLong("subject_id", 0L),
+                            receivableId = if (o.isNull("receivable_id")) null else o.optLong("receivable_id", 0L),
+                            customerName = o.optString("customer_name", "")
+                        )
+                    )
+                }
+            }
+        }
+    }
+
     suspend fun createDebt(token: String, req: CreateDebtRequest): Result<Long> = withContext(Dispatchers.IO) {
         runCatching {
             val payload = JSONObject().apply {

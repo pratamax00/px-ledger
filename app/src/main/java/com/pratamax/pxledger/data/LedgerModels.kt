@@ -17,6 +17,18 @@ data class PaymentDto(
 )
 
 @Immutable
+data class ActivityFeedItemDto(
+    val id: Long,
+    val event: String,
+    val description: String,
+    val createdAt: String,
+    val subjectType: String,
+    val subjectId: Long,
+    val receivableId: Long?,
+    val customerName: String
+)
+
+@Immutable
 data class ActivityItemDto(
     val id: Long,
     val event: String,

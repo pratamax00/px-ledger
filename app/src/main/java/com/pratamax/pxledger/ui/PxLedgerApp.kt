@@ -73,6 +73,7 @@ import com.pratamax.pxledger.core.updater.GitHubUpdater
 import com.pratamax.pxledger.core.updater.ReleaseInfo
 import com.pratamax.pxledger.data.ApiException
 import com.pratamax.pxledger.data.CustomerDto
+import com.pratamax.pxledger.data.ActivityFeedItemDto
 import com.pratamax.pxledger.data.DashboardPayload
 import com.pratamax.pxledger.data.DebtDto
 import com.pratamax.pxledger.data.GoBackApiClient
@@ -125,6 +126,7 @@ fun PxLedgerApp(
 
     var activeTab by remember { mutableStateOf(LedgerTab.DEBTS) }
     var dashboard by remember { mutableStateOf<DashboardPayload?>(null) }
+    var activityFeed by remember { mutableStateOf<List<ActivityFeedItemDto>>(emptyList()) }
 
     var detailDebtId by remember { mutableStateOf<Long?>(null) }
     var showCreateDebt by remember { mutableStateOf(false) }
@@ -176,6 +178,10 @@ fun PxLedgerApp(
                 .onFailure { handleApiFailure(it) }
             isLoading = false
         }
+        scope.launch {
+            apiClient.fetchActivity(token)
+                .onSuccess { items -> activityFeed = items }
+        }
     }
 
     LaunchedEffect(Unit) {
@@ -202,6 +208,8 @@ fun PxLedgerApp(
                         apiClient.fetchDashboard(prefs.sessionToken)
                             .onSuccess { dashboard = it }
                             .onFailure { handleApiFailure(it) }
+                        apiClient.fetchActivity(prefs.sessionToken)
+                            .onSuccess { activityFeed = it }
                     } else {
                         prefs = prefsStore.clearSession()
                         isAuthed = false
@@ -243,6 +251,8 @@ fun PxLedgerApp(
                                     apiClient.fetchDashboard(res.token)
                                         .onSuccess { dashboard = it }
                                         .onFailure { handleApiFailure(it) }
+                                    apiClient.fetchActivity(res.token)
+                                        .onSuccess { activityFeed = it }
                                 }
                                 .onFailure { err ->
                                     loginError = err.message ?: "Login gagal."
@@ -520,6 +530,7 @@ fun PxLedgerApp(
                                     )
                                     LedgerTab.HISTORY -> HistoryScreen(
                                         dashboard = dashboard,
+                                        activity = activityFeed,
                                         onOpenDebt = { detailDebtId = it.id }
                                     )
                                     LedgerTab.PEOPLE -> PeopleScreen(

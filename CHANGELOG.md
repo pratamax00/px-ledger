@@ -2,6 +2,12 @@
 
 Semua perubahan penting pada proyek ini dicatat di berkas ini.
 
+## [v0.17.0] — 2026-12-31
+
+- **Riwayat Berisi Semua Aktivitas:** layar `Riwayat` tidak lagi cuma menampilkan cicilan. Sekarang mengambil feed dari endpoint baru `GET /api/activity` yang memuat tambah hutang, edit, perpanjang tempo, topup, gabung piutang, arsip, hapus, catat cicilan, batal bayar, dan perubahan pelanggan — masing-masing dengan label jenis, nama peminjam, deskripsi, dan waktu (`31 Des 2026 · 15:22`).
+- **Filter Kelompok di Riwayat:** chip `Semua`, `Cicilan`, `Hutang`, `Pelanggan` untuk menyaring feed; kartu yang terkait hutang tetap bisa diketuk menuju detail hutangnya.
+- **Backend:** endpoint `GET /api/activity` (auth) mengembalikan 200 aktivitas terakhir dengan nama pelanggan hasil join, tanpa event lalu lintas (`login`, `logout`, `reminders`, `notification`).
+
 ## [v0.16.0] — 2026-12-31
 
 - **Kartu Ringkasan Jadi Satu Kartu Bersih (mobile-first):** semua angka ringkasan menyatu di satu kartu dengan pemisah garis tipis, bukan tumpukan kartu bersarang — hero `Total Sisa Piutang` (26sp + persen sejajar + progress), baris `Total Dipinjamkan`, blok `Belum Dibayar` & `Sudah Dibayar` (masing-masing dengan sub-baris Pokok dan Bunga di-indent), jadi tidak ada kotak di dalam kotak.
