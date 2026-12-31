@@ -2,6 +2,12 @@
 
 Semua perubahan penting pada proyek ini dicatat di berkas ini.
 
+## [v0.15.3] — 2026-12-31
+
+- **Fix Nominal Terpotong di Kartu "Sudah Dibayar":** baris `Pokok` / `Bunga` di kartu kanan sebelumnya sejajar (label + angka satu baris) sehingga angka terpotong (`Rp 35.550.00…`). Sekarang tiap angka punya barisnya sendiri (label kecil di atas, nominal penuh di bawah), jadi tidak ada yang kepotong.
+- **Hero Dirapikan:** persen `15% terbayar` sekarang menempel di ujung progress bar dalam satu baris (tidak lagi menggantung di kolom kanan), nominal hero diturunkan ke 27sp agar aman di layar sempit, dan angka total tidak lagi diulang di kartu Belum Dibayar.
+- **Bento Status Dikembalikan ke Dua Baris Seimbang:** `Aktif` (lebar) | `Lunas`, lalu `Telat` | `Segera` — semua tetap bisa diklik untuk filter.
+
 ## [v0.15.2] — 2026-12-31
 
 - **Layout Card Total Sisa Piutang Dirombak Lagi (bento berhierarki):** kartu hero terpisah untuk `Total Sisa Piutang` (nominal besar + chip jumlah transaksi + persen lunas + progress), lalu baris bento asimetris **Belum Dibayar** (7fr) | **Sudah Dibayar** (5fr) yang masing-masing memecah Pokok & Bunga, dan di kolom kanan ada dua tile kecil **Telat** & **Segera**. Baris pil status jadi `Aktif` (lebar) + `Lunas` (sempit).
